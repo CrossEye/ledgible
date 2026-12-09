@@ -1,0 +1,14 @@
+<!-- Ledgible: a lens over ruled lines (the B2 mark). The 16 px drawing: a ring and two heavy lines. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Ledgible">
+<style>
+  svg { --paper: #fbfaf6; --ink: #1f2a33; --accent: #1d6b52; --faint: #1f2a3340; }
+  @media (prefers-color-scheme: dark) {
+    svg { --paper: #14191e; --ink: #e7ecef; --accent: #4fbf93; --faint: #e7ecef40; }
+  }
+</style>
+  <circle cx="8" cy="8" r="6.5" style="fill:var(--paper);stroke:var(--ink)" stroke-width="2"/>
+  <g style="fill:var(--accent)">
+    <rect x="5" y="5" width="6" height="2"/>
+    <rect x="5" y="9" width="4" height="2"/>
+  </g>
+</svg>
