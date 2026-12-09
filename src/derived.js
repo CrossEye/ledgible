@@ -19,7 +19,9 @@
 //   total:STAGE@COMPONENT   one component's amount at a stage
 //   fact:NAME               a fact in year.json ("facts": { NAME: number or
 //                           { "value", "date", "source" } }); a dated fact
-//                           counts from that morning on
+//                           counts from that morning on. A fact that
+//                           changed over the year is a list of dated
+//                           values; the latest known that morning counts
 //   table:SET#ID/ROW/COLUMN a table cell, the row by its label
 //   table:SET#ID/*/COLUMN   a column, as { label: value } over item rows
 // The computations (the "use"): apportion, millRate; an instance adds its
@@ -145,9 +147,10 @@ export const resolveInput = (c, ref, where) => {
   if (kind === 'fact') {
     const f = c.y.facts?.[rest]
     if (f == null) throw missing('is not a fact of the year')
-    const v = typeof f === 'object' ? f : { value: f }
-    if (v.date && !(v.date < c.y.at)) throw missing('is not known yet')
-    return v.value
+    const known = (Array.isArray(f) ? f : [f]).map((x) => (typeof x === 'object' ? x : { value: x }))
+      .filter((x) => !x.date || x.date < c.y.at).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+    if (!known.length) throw missing('is not known yet')
+    return known.at(-1).value
   }
   if (kind === 'table') {
     const [path, row, col] = rest.split('/')

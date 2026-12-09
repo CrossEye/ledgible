@@ -43,6 +43,11 @@ test('inputs come from totals, facts and tables, and a missing one is named', ()
   assert.equal(resolveInput(c, 'table:levy#enrollment/B/n', 't'), 3)
   assert.throws(() => resolveInput(c, 'fact:late', 'millRate.revenue'), /derived millRate.revenue: fact:late is not known yet on 2027-06-01/)
   assert.throws(() => resolveInput(c, 'fact:nope', 'millRate.revenue'), /fact:nope is not a fact of the year/)
+  // A fact that changed over the year: the latest known that morning.
+  c.y.facts.revenue = [{ value: 2, date: '2027-05-06' }, { value: 1, date: '2027-04-08' }, { value: 3, date: '2027-06-01' }]
+  assert.equal(resolveInput(c, 'fact:revenue', 't'), 2)
+  c.y.facts.early = [{ value: 1, date: '2027-06-01' }]
+  assert.throws(() => resolveInput(c, 'fact:early', 't'), /is not known yet/)
   assert.equal(derivedText(c, 'levy'), '$51')
   assert.equal(derivedText(c, 'levy.checks.0'), 'The capital levies add to $51, not $50.')
   assert.equal(derivedText(c, 'levy.rows.1.share'), '75.00%')

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { amountsAt, componentList, stepTotal, voteStatus } from '../src/components.js'
+import { amountsAt, componentList, splitVersion, stepTotal, voteStatus } from '../src/components.js'
 import { context, figure, statusText, DIRECTIVES } from '../src/directives.js'
 import { types } from '../src/events.js'
 import { NOW, viewYear } from '../src/year.js'
@@ -67,4 +67,23 @@ test('a referendum with several questions records each part', () => {
   assert.equal(statusText(c, 'operating'), 'failed on May 26, 2026')
   assert.deepEqual(voteStatus(c.y).capital, { date: '2026-05-26', component: 'capital', passed: true, yes: 1689, no: 1638 })
   assert.match(DIRECTIVES.townsteps(c), /Operating budget: Yes 1,573, no 1,722\.<\/strong> <strong class="vote">Capital \(CIP\): Yes 1,689, no 1,638\./)
+})
+
+test('components may claim accounts of a full version', () => {
+  // The town's shape: one report, with the school budget and the regional
+  // levy as accounts of its own.
+  const town = componentList({ components: [
+    { id: 'town', name: 'Town budget' },
+    { id: 'aes', name: 'AES', accounts: '^901-595$' },
+    { id: 'rham', name: 'RHAM levy', accounts: '^901-527$' },
+  ] })
+  const v1 = { id: 'v1', date: '2026-04-01', amounts: { '102-100': 100, '901-595': 500, '901-527': 400, '109-120': 50 } }
+  const v2 = { id: 'v2', date: '2026-05-27', amounts: { '102-100': 100, '901-595': 480, '109-120': 50 } }
+  assert.deepEqual(splitVersion(town, v1), { town: 150, aes: 500, rham: 400 })
+  // A claimed account missing from a version is zero there, not carried.
+  assert.deepEqual(amountsAt([v1, v2], town, v2), { town: 150, aes: 480, rham: 0 })
+  assert.equal(stepTotal([v1, v2], town, v1), 1050)
+  // A total-only step for one part after a version changes only that part.
+  const set = { id: 'bof', date: '2026-05-28', component: 'aes', total: 470 }
+  assert.deepEqual(amountsAt([v1, set], town, set), { town: 150, aes: 470, rham: 400 })
 })

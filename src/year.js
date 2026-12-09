@@ -35,11 +35,13 @@ export const parseCsv = (text) => {
 }
 
 // (account) => true for a ledger's line items. Without a pattern, any
-// non-blank account is a line item.
+// non-blank account is a line item. A ledger may also name accounts to
+// leave out ("exclude", a pattern): a report that lists revenues beside
+// expenditures, say, in the same numbering.
 export const accountTest = (ledger = {}) => {
-  if (!ledger.account) return (a) => !!a && !!String(a).trim()
-  const re = new RegExp(ledger.account)
-  return (a) => re.test(a ?? '')
+  const out = ledger.exclude ? new RegExp(ledger.exclude) : null
+  const re = ledger.account ? new RegExp(ledger.account) : null
+  return (a) => (re ? re.test(a ?? '') : !!a && !!String(a).trim()) && !(out && out.test(String(a ?? '').trim()))
 }
 
 export const toCents = (s) => Math.round(Number(s) * 100)

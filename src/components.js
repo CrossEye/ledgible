@@ -10,7 +10,11 @@
 //
 // Amounts. A full version (a ledger stage) is an amount for its component
 // (stage.component, else the component that names its ledger, else the
-// first). A total-only step may carry amounts by component
+// first). When one ledger carries several parts (a town's report lists the
+// school budget and the regional levy as accounts of its own), a component
+// may claim accounts by pattern ("accounts": a regular expression); a full
+// version then sets every claiming component and its own component, which
+// takes the accounts no one claims. A total-only step may carry amounts by component
 // ({ "components": { "operating": 3224680900, "capital": 33103700 } }) or
 // one component's amount ({ "component": "capital", "total": ... }).
 // Components a step does not mention carry forward from earlier steps, so
@@ -38,6 +42,20 @@ export const componentList = (config) => {
 
 const own = (components, s, ledger) => s.component ?? components.find((c) => c.ledger && c.ledger === ledger)?.id ?? components[0].id
 
+// A full version's amounts by component: each account to the component
+// claiming it, the rest to the version's own.
+export const splitVersion = (components, s, ledger) => {
+  const claims = components.filter((c) => c.accounts).map((c) => [c.id, new RegExp(c.accounts)])
+  const mine = own(components, s, ledger)
+  if (!claims.length) return { [mine]: total(s.amounts) }
+  const out = Object.fromEntries([[mine, 0], ...claims.map(([id]) => [id, 0])])
+  for (const [a, v] of Object.entries(s.amounts)) {
+    const id = claims.find(([, re]) => re.test(a))?.[0] ?? mine
+    out[id] += v
+  }
+  return out
+}
+
 // The amount (cents) of each component as of step `s`: its own, and the
 // others carried from the steps before it (by date; a step on the same
 // date counts only if it comes first in `steps`).
@@ -46,7 +64,7 @@ export const amountsAt = (steps, components, s, ledger) => {
   const out = {}
   for (const x of ordered) {
     if (x.history) continue
-    if (x.amounts) out[own(components, x, ledger)] = total(x.amounts)
+    if (x.amounts) Object.assign(out, splitVersion(components, x, ledger))
     else if (x.components) Object.assign(out, x.components)
     else if (x.total != null) out[own(components, x, ledger)] = x.total
     if (x === s) break

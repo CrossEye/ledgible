@@ -49,6 +49,9 @@ test('a ledger decides which rows are accounts', () => {
   const y = assemble({ stages: [{ id: 's', file: 'f', column: 'x' }] }, { f: rows }, { account: '^\\d{3}-\\d{2}$' })
   assert.deepEqual(y.stages[0].amounts, { '100-01': 150, '200-01': 200 })
   assert.equal(accountTest()('TOTAL'), true)
+  // Revenues numbered like expenditures, left out by pattern.
+  const exp = accountTest({ account: '^\\d{3}-\\d{3}$', exclude: '^(000-\\d{3}|900-219)$' })
+  assert.deepEqual(['000-101', '900-219', '901-595', '102-100', 'TOTAL'].map(exp), [false, false, true, true, false])
 })
 
 test('diff and viewYear', () => {
