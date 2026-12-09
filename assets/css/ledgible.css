@@ -329,3 +329,6 @@ ul.checks p { margin: 0 0 var(--space-1); }
 
 .md-scroll { overflow-x: auto; margin: var(--space-3) 0 var(--space-4); }
 .md-table { width: auto; }
+
+/* Links in the snapshot bar are underlined, not told apart by color alone. */
+.snapshot-bar a { text-decoration: underline; text-underline-offset: 0.15em; }
