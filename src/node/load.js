@@ -6,6 +6,7 @@
 //     site.json              the body, its contacts, documents, texts
 //     ledgers.json           how each ledger's accounts are read (optional)
 //     components.json        what is voted on separately (optional)
+//     derived.json           derived figures (derived.js; optional)
 //     categories.json        or categories.mjs
 //     data/                  year.json and the files it names; events.json
 //                            and banner.json from the console; tables/
@@ -98,6 +99,7 @@ export const loadInstance = async (instance, { data } = {}) => {
   const cats = await loadCategoriesFile(instance)
   const { year, banner } = await loadYear(data ?? join(instance, 'data'), ledgers)
   const directives = await module(join(instance, 'lib', 'directives.mjs'))
+  const derivedKinds = (await module(join(instance, 'lib', 'derived.mjs')))?.kinds
   const eventsConfig = await json(join(instance, 'events.json'), null)
   const calendarConfig = await json(join(instance, 'calendar.json'), null)
   return {
@@ -109,6 +111,8 @@ export const loadInstance = async (instance, { data } = {}) => {
     plugins: {
       types: eventsConfig ? types(eventsConfig) : {},
       planYear: calendarConfig ? (year) => planYear(calendarConfig, year) : null,
+      derived: await json(join(instance, 'derived.json'), {}),
+      derivedKinds,
     },
     extra: { directives: directives?.directives, flags: directives?.flags, vars: directives?.vars },
   }

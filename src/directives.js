@@ -19,6 +19,7 @@
 // defaults to its `short` label.
 
 import { codeName, resolve } from './categories.js'
+import { derivedDirective } from './derived.js'
 import { amountsAt, DEFAULT, stepTotal, voteStatus } from './components.js'
 import { hbars } from './charts.js'
 import { dollars, esc, longDate, MINUS, percent, shortDate, signed, yearLabel } from './format.js'
@@ -460,7 +461,7 @@ export const figure = (c, kind, ref) => {
 
 // ---------- the registries ----------
 
-export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes }
+export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes, derived: derivedDirective }
 
 export const FLAGS = {
   'has-budget': (c) => !!c.full,

@@ -1,0 +1,49 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { apportion, millRate, resolveInput, taxOn, derivedText } from '../src/derived.js'
+
+test("apportionment reproduces RHAM's final 2026-27 levy sheet", () => {
+  const r = apportion({
+    amounts: { operating: 32246809, capital: 331037 },
+    enrollment: { Andover: 129, Hebron: 546, Marlborough: 345 },
+    credits: { Andover: 258876.15, Hebron: 861119.47, Marlborough: 608617.16 },
+  })
+  const by = Object.fromEntries(r.rows.map((x) => [x.member, x]))
+  assert.deepEqual([by.Andover.share, by.Hebron.share, by.Marlborough.share], [12.65, 53.53, 33.82])
+  assert.deepEqual(by.Andover.levies, { operating: 4079221, capital: 41876 })
+  assert.deepEqual(by.Hebron.levies, { operating: 17261717, capital: 177204 })
+  assert.deepEqual(by.Marlborough.levies, { operating: 10905871, capital: 111957 })
+  assert.deepEqual([by.Andover.gross, by.Hebron.gross, by.Marlborough.gross], [4121097, 17438921, 11017828])
+  assert.deepEqual([by.Andover.net, by.Hebron.net, by.Marlborough.net], [3862221, 16577802, 10409211])
+  assert.equal(r.total.net, 30849234)
+  assert.deepEqual(r.checks, [])
+})
+
+test('the mill rate, with and without a motor vehicle cap', () => {
+  const base = { expenditures: 12000000, revenue: 2000000, grandList: 316000000, collection: 0.99 }
+  assert.equal(millRate(base).mill, 31.97)
+  assert.equal(millRate(base).capped, false)
+  const capped = millRate({ ...base, motorVehicles: { grandList: 30000000, cap: 29 } })
+  assert.equal(capped.mill, 32.28)
+  assert.equal(capped.uncapped, 31.97)
+  assert.equal(millRate({ ...base, motorVehicles: { grandList: 30000000, cap: 32.46 } }).capped, false)
+  assert.equal(taxOn(210000, 31.58), 6631.8)
+})
+
+test('inputs come from totals, facts and tables, and a missing one is named', () => {
+  const c = {
+    y: { at: '2027-06-01', facts: { grandList: 316000000, late: { value: 5, date: '2027-07-01' } },
+      tables: { levy: [{ id: 'enrollment', columns: [{ key: 'label' }, { key: 'n' }], rows: [{ label: 'A', n: 1 }, { label: 'B', n: 3 }, { label: 'Total', type: 'total', n: 4 }] }] } },
+    base: { components: {} }, stage: {}, pick: () => null, latest: () => ({ id: 'x' }), totalOf: () => 123456789, componentsAt: () => ({ capital: 5000 }),
+    plugins: { derived: { levy: { use: 'apportion', inputs: { amounts: { capital: 'total:latest@capital' }, enrollment: 'table:levy#enrollment/*/n' } } } },
+  }
+  assert.equal(resolveInput(c, 'total:latest', 't'), 1234567.89)
+  assert.equal(resolveInput(c, 'fact:grandList', 't'), 316000000)
+  assert.deepEqual(resolveInput(c, 'table:levy#enrollment/*/n', 't'), { A: 1, B: 3 })
+  assert.equal(resolveInput(c, 'table:levy#enrollment/B/n', 't'), 3)
+  assert.throws(() => resolveInput(c, 'fact:late', 'millRate.revenue'), /derived millRate.revenue: fact:late is not known yet on 2027-06-01/)
+  assert.throws(() => resolveInput(c, 'fact:nope', 'millRate.revenue'), /fact:nope is not a fact of the year/)
+  assert.equal(derivedText(c, 'levy'), '$51')
+  assert.equal(derivedText(c, 'levy.checks.0'), 'The capital levies add to $51, not $50.')
+  assert.equal(derivedText(c, 'levy.rows.1.share'), '75.00%')
+})

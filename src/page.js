@@ -10,11 +10,13 @@
 //   {{total:STAGE}} {{change:STAGE}} {{pct:STAGE}} {{compare:STAGE}}
 //   {{total:STAGE@COMPONENT}} (and the others)   one component's figure
 //   {{status:COMPONENT}}            "passed on June 16, 2026"
+//   {{derived:NAME}} {{derived:NAME.FIELD}}   a derived figure (derived.js)
 //   {{year}} {{baseyear}}           and any other registered variable
 // Blocks do not nest. An unknown directive or stage stops the build, which
 // is how a figure not yet known stops it.
 
 import { marked } from 'marked'
+import { derivedText } from './derived.js'
 import { DIRECTIVES, FLAGS, figure, statusText, VARS } from './directives.js'
 
 export const frontMatter = (text) => {
@@ -70,6 +72,7 @@ export const renderBody = (body, ctx, at, reg = registries()) => {
     })
     .replace(/\{\{(total|change|pct|compare):([\w@-]+)\}\}/g, (_, kind, id) => figure(ctx, kind, id))
     .replace(/\{\{status:([\w-]+)\}\}/g, (_, id) => statusText(ctx, id))
+    .replace(/\{\{derived:([\w.-]+)\}\}/g, (_, ref) => derivedText(ctx, ref))
     .replace(/\{\{(\w+)\}\}/g, (all, name) => (reg.vars[name] ? reg.vars[name](ctx) : all))
   return marked.parse(filled)
 }

@@ -72,3 +72,14 @@ test('a transcribed table shows from its stage date, with its downloads', async 
     assert.deepEqual(await brokenLinks(out), [])
   } finally { await rm(out, { recursive: true, force: true }) }
 })
+
+test('a derived figure on a page, once its inputs are known', async () => {
+  const out = await built()
+  try {
+    const home = await readFile(join(out, 'index.html'), 'utf8')
+    assert.match(home, /The mill rate is 19\.00\./)
+    assert.match(home, /To be raised by taxes<\/th><td class="num ">\$1,900<\/td>/)
+    assert.match(home, /Assessment of \$1,000<\/th><td class="num ">\$19<\/td>/)
+    assert.doesNotMatch(await readFile(join(out, '2027-03-02', 'index.html'), 'utf8'), /mill rate/)
+  } finally { await rm(out, { recursive: true, force: true }) }
+})

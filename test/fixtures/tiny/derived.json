@@ -1,0 +1,8 @@
+{
+  "millRate": {
+    "use": "millRate",
+    "title": "The mill rate, 2027-28",
+    "inputs": { "expenditures": "total:latest", "revenue": "fact:otherRevenue", "grandList": "fact:grandList" },
+    "examples": [1000]
+  }
+}
