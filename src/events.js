@@ -106,11 +106,13 @@ const referendum = (w, docs) => ({
 })
 
 // version: { label, questions, kinds: { id: { option, short, label, banner,
-// timeline, repeats?, checkAmount? } }, banner (around a kind's banner:
+// timeline, repeats?, checkAmount?, role?, keyLabel? } }, banner (around a
+// kind's banner:
 // {date} {what}), amountMismatch ({total} {amount} {difference}) }.
 // A kind's banner and timeline have {total}. A kind that repeats (a
 // revision) is stored once per date; checkAmount compares the total with
-// the latest amount set.
+// the latest amount set. A kind's role (and keyLabel) are given to its
+// stage, so pages can name it by role (see directives.js).
 const version = (w, docs) => ({
   kind: 'version',
   upload: true,
@@ -141,7 +143,8 @@ const version = (w, docs) => ({
   // The stage a version is saved as.
   stage: (a) => {
     const k = w.kinds[a.kind]
-    return { id: k.repeats ? `${a.kind}-${a.date}` : a.kind, short: `${k.short}, ${apDate(a.date)}`, label: k.label }
+    return { id: k.repeats ? `${a.kind}-${a.date}` : a.kind, short: `${k.short}, ${apDate(a.date)}`, label: k.label,
+      ...(k.role ? { role: k.role } : {}), ...(k.keyLabel ? { keyLabel: k.keyLabel } : {}) }
   },
 })
 

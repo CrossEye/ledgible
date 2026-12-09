@@ -1,0 +1,11 @@
+{
+  "note": "Differences between the AES 2025-26 replay as comms-demo built it and as Ledgible builds it, understood and accepted.",
+  "replace": [
+    { "ref": "Spending by type, 2025–26 and 2026–27", "built": "Spending by type, 2024–25 and 2025–26",
+      "why": "comms-demo's groupchart title had the 2026-27 years written in; the framework takes them from the year (Phase 1, hard-coded years)." },
+    { "ref": "Spending by area, 2025–26 and 2026–27", "built": "Spending by area, 2024–25 and 2025–26",
+      "why": "The same, in the by-function variant." },
+    { "ref": "Percentages are shares of the 2026–27 budget.", "built": "Percentages are shares of the 2025–26 budget.",
+      "why": "The same, in the chart's note." }
+  ]
+}

@@ -2,7 +2,7 @@
 // Compare a built site with a reference build, page for page, allowing for
 // the move to clean folder URLs.
 //
-//   node tools/compare-sites.mjs <reference> <built> [--show 3]
+//   node tools/compare-sites.mjs <reference> <built> [--show 3] [--known file]
 //
 // A reference page `a/b.html` is the built page `a/b/index.html`
 // (`index.html` stays where it is). In both, every relative link (href,
@@ -11,6 +11,11 @@
 // space and whitespace between tags is ignored. Other files must match byte
 // for byte. Files only in the built site are listed but are not failures
 // unless --strict.
+//
+// --known names a JSON file of differences understood and accepted, each a
+// text in the reference and what the built site has instead, with why:
+//   { "replace": [{ "ref": "...", "built": "...", "why": "..." }] }
+// They are applied to the reference's normalized pages before comparing.
 // Exits 1 on any difference.
 
 import { readdir, readFile } from 'node:fs/promises'
@@ -62,7 +67,7 @@ const differences = (a, b, show) => {
   return out
 }
 
-export const compareSites = async (refDir, builtDir, { show = 3 } = {}) => {
+export const compareSites = async (refDir, builtDir, { show = 3, known = [] } = {}) => {
   const ref = await walk(refDir)
   const built = new Set(await walk(builtDir))
   const report = { pages: 0, files: 0, missing: [], differ: [], extra: [] }
@@ -74,7 +79,7 @@ export const compareSites = async (refDir, builtDir, { show = 3 } = {}) => {
     const [a, b] = await Promise.all([readFile(join(refDir, f)), readFile(join(builtDir, target))])
     if (f.endsWith('.html')) {
       report.pages++
-      const na = normalize(a.toString('utf8'), f), nb = normalize(b.toString('utf8'), target)
+      const na = known.reduce((t, k) => t.split(k.ref).join(k.built), normalize(a.toString('utf8'), f)), nb = normalize(b.toString('utf8'), target)
       if (na !== nb) report.differ.push({ file: target, at: differences(na, nb, show) })
     } else {
       report.files++
@@ -90,9 +95,12 @@ if (isMain(import.meta.url)) {
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
   const strict = args.includes('--strict') && args.splice(args.indexOf('--strict'), 1)
   const show = Number(flag('--show') ?? 3)
+  const knownFile = flag('--known')
+  const known = knownFile ? JSON.parse(await readFile(knownFile, 'utf8')).replace : []
   const [refDir, builtDir] = args
   if (!refDir || !builtDir) { console.error('usage: compare-sites.mjs <reference> <built> [--show N] [--strict]'); process.exit(2) }
-  const r = await compareSites(refDir, builtDir, { show })
+  const r = await compareSites(refDir, builtDir, { show, known })
+  if (known.length) console.log(`${known.length} known differences applied (${knownFile})`)
   for (const m of r.missing) console.log(`missing  ${m}`)
   for (const d of r.differ) {
     console.log(`differs  ${d.file}`)
