@@ -71,6 +71,9 @@ node src/node/console.js <instance> [--open]          # the console, on a practi
 node tools/replay.mjs <instance> <script>             # replay a year through the console
 node tools/compare-sites.mjs <reference> <built>      # compare two builds, page for page
 node tools/check-tables.mjs <instance>                # table sums not yet accounted for
+node tools/compare-figures.mjs <reference> <built>    # every figure of one site on another
+node tools/check-static.mjs <built site>              # links, accessibility, narrow screens
+node tools/merge-versions.mjs <folder>                # dated page versions into one page
 ```
 
 
