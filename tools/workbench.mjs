@@ -29,8 +29,14 @@ const BENCHES = {
   components: { name: 'Components', title: 'What is voted on, and the kinds of version', files: ['components.json', 'events.json'], modules: [] },
 }
 
-// A module's code as a plain script: no imports, no exports.
-const inline = (src) => src.replace(/^import .*$/gm, '').replace(/^export /gm, '')
+// A module's code as a plain script, in a scope of its own: only its
+// exported names reach the page, so its private helpers cannot clash with
+// the workbench's.
+const inline = (src) => {
+  const names = [...src.matchAll(/^export const (\w+)/gm)].map((m) => m[1])
+  const body = src.replace(/^import .*$/gm, '').replace(/^export /gm, '')
+  return `const { ${names.join(', ')} } = (() => {\n${body}\nreturn { ${names.join(', ')} }\n})()`
+}
 
 export const workbench = async (instance, which) => {
   const b = BENCHES[which]

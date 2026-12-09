@@ -6,7 +6,7 @@ const ACTIONS = [['record', 'Record steps'], ['prepare', 'Send updates for appro
 const P = () => files['people.json']
 const W = () => files['workflow.json']
 const roleIds = () => Object.keys(W().roles ?? {})
-// list(v) comes from workflow.js: v as an array.
+const list = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v])
 const names = () => P().people.map((p) => p.name)
 
 // The tester's choices (not saved): who prepared, the date, who is away.
