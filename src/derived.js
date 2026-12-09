@@ -64,14 +64,15 @@ export const apportion = ({ amounts, enrollment, credits = {} }, { decimals = 2 
 }
 
 // The mill rate: the levy to be raised (expenditures less other revenue and
-// fund balance used, plus any abatements), over the net taxable grand list
+// fund balance used, plus any abatements, less any other offsets: a credit
+// owed the town, say), over the net taxable grand list
 // times the collection rate, per $1,000. With a motor vehicle cap (a mill
 // rate cap for motor vehicles, and the vehicles' share of the grand list),
 // vehicles pay at most the cap and the rest of the grand list makes up the
 // difference. Mill rates are rounded to `decimals` (2).
-export const millRate = ({ expenditures, revenue = 0, fundBalance = 0, abatements = 0, grandList, collection = 1, motorVehicles = null }, { decimals = 2 } = {}) => {
+export const millRate = ({ expenditures, revenue = 0, fundBalance = 0, abatements = 0, offsets = 0, grandList, collection = 1, motorVehicles = null }, { decimals = 2 } = {}) => {
   if (!grandList) throw new Error('millRate: no grand list')
-  const levy = expenditures - revenue - fundBalance + abatements
+  const levy = expenditures - revenue - fundBalance + abatements - offsets
   const base = grandList * collection
   const plain = (levy / base) * 1000
   if (!motorVehicles || plain <= motorVehicles.cap) return { levy, mill: round(plain, decimals), exact: plain, capped: false }
@@ -107,6 +108,7 @@ const millTable = (r, spec, c, inputs) => {
     inputs.revenue ? line('Less revenue other than taxes', dollars(-inputs.revenue * 100)) : '',
     inputs.fundBalance ? line('Less fund balance used', dollars(-inputs.fundBalance * 100)) : '',
     inputs.abatements ? line('Plus abatements', dollars(inputs.abatements * 100)) : '',
+    inputs.offsets ? line(`Less ${spec.offsetLabel ?? 'other offsets'}`, dollars(-inputs.offsets * 100)) : '',
     line('To be raised by taxes', dollars(r.levy * 100)),
     line('Net taxable grand list', dollars(inputs.grandList * 100)),
     inputs.collection !== 1 ? line('Collection rate', `${(inputs.collection * 100).toFixed(1)}%`) : '',

@@ -47,3 +47,13 @@ test('inputs come from totals, facts and tables, and a missing one is named', ()
   assert.equal(derivedText(c, 'levy.checks.0'), 'The capital levies add to $51, not $50.')
   assert.equal(derivedText(c, 'levy.rows.1.share'), '75.00%')
 })
+
+test("the mill rate reproduces Andover's May 27, 2026 calculation", () => {
+  // Taxation/Mil Rate Calculation, page 21 of the town's May 27 budget.
+  const fy27 = millRate({ expenditures: 13338412, revenue: 2892777, fundBalance: 100000, abatements: 45000, offsets: 258876, grandList: 319777200 })
+  assert.deepEqual([fy27.levy, fy27.mill], [10131759, 31.68])
+  const fy26 = millRate({ expenditures: 12899425, revenue: 2750980, fundBalance: 190000, abatements: 45000, grandList: 316639600 })
+  assert.deepEqual([fy26.levy, fy26.mill], [10003445, 31.59])
+  // With the motor vehicle cap of 32.46 mills, 31.68 is under it.
+  assert.equal(millRate({ expenditures: 13338412, revenue: 2892777, fundBalance: 100000, abatements: 45000, offsets: 258876, grandList: 319777200, motorVehicles: { grandList: 30000000, cap: 32.46 } }).capped, false)
+})
