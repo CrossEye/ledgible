@@ -15,8 +15,11 @@ import { join } from 'node:path'
 import { describe, may, ruleFor } from '../workflow.js'
 import { FRAMEWORK } from './load.js'
 
-export const typeSections = (cfg) => Object.entries(cfg.types).map(([id, t]) => {
-  const [text, anchor] = t.help ?? ['', id]
+// A type whose help anchor the manual already has (its own section on the
+// subject) gets a section of its own id, so no id is used twice.
+export const typeSections = (cfg, taken = new Set()) => Object.entries(cfg.types).map(([id, t]) => {
+  const [text, wanted] = t.help ?? ['', id]
+  const anchor = taken.has(wanted) ? `type-${id}` : wanted
   const qh = cfg.eventsConfig?.questionHelp ?? {}
   const qs = t.questions.filter((q) => q.id !== 'documents').map((q) => {
     const h = qh[`${id}.${q.id}`] ?? qh[q.id]
@@ -62,6 +65,6 @@ export const manualText = async (instance, cfg) => {
     .replace('[[roles]]', rolesTable(cfg))
     .replace('[[approval]]', describe(cfg.workflow, ruleFor(cfg.workflow)))
     .replace('[[calendar]]', calendarList(cfg))
-    .replace('[[types]]', typeSections(cfg))
+    .replace('[[types]]', typeSections(cfg, new Set([...base.matchAll(/\{#([\w-]+)\}/g)].map((m) => m[1]))))
     .replace('[[account-example]]', cfg.ledger?.example ? ` (like ${cfg.ledger.example})` : '')
 }

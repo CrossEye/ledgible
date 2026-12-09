@@ -22,10 +22,18 @@ export const tableReport = async (dataDir, { tolerance } = {}) => {
   for (const [set, tables] of Object.entries(sets)) {
     for (const t of tables) {
       for (const f of sumFindings(t, tolerance != null ? { tolerance } : {})) {
-        const noted = (t.notes ?? []).some((n) => n.includes(String(f.printed)) || n.includes(f.printed.toLocaleString('en-US')))
+        // A note accounts for it when it names the row or gives the figure.
+        const noted = (t.notes ?? []).some((n) => (String(f.row).length > 2 && n.includes(String(f.row))) || n.includes(String(f.printed)) || n.includes(f.printed.toLocaleString('en-US')))
         out.push({ ...f, set, accounted: noted ? 'noted' : cited.has(`${set}#${t.id}`) ? 'checked' : null })
       }
     }
+  }
+  // Tables naming a stage the year does not have: a misspelling, or a step
+  // not yet recorded (check a replayed or finished year with --data).
+  const year = JSON.parse(await readFile(join(dataDir, 'year.json'), 'utf8').catch(() => '{}'))
+  const stages = new Set([...(year.stages ?? []), ...(year.summarySteps ?? [])].map((s) => s.id))
+  for (const [set, tables] of Object.entries(sets)) {
+    for (const t of tables) if (t.stage && !t.date && !stages.has(t.stage)) out.push({ set, table: t.id, text: `table ${t.id}: its stage ${t.stage} is not in the year`, accounted: null, stage: true })
   }
   return out
 }
