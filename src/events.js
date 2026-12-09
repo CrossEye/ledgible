@@ -14,6 +14,8 @@
 //   meeting        a hearing or town meeting: a step, no new figures
 //   announcement   a meeting or vote that is coming
 //   table          a transcribed table (tables.js), from a file
+//   figure         a body sets a figure that is not an amount (the mill
+//                  rate): a dated value of a fact (derived.js)
 //   document       documents added to the year's list on their own (a
 //                  link, or a file uploaded to the year), optionally tied
 //                  to a stage
@@ -409,7 +411,35 @@ const amounts = (w, docs) => {
   }
 }
 
-const KINDS = { referendum, version, amount, amounts, meeting, announcement, document, table: tableKind }
+// figure: { label, fact (the fact's name), questions, decimals, banner,
+// timeline, voted, set }. A body sets a figure: the mill rate, say. The
+// value is a fact of the year from the event's date (its timeline entry
+// carries { fact: { name, value } }), so derived figures and pages read
+// it as they read facts in year.json. Templates have {date}, {value} (with
+// `decimals` places) and, in the timeline, {voted} (the vote, from
+// "voted", or the plain verb from "set").
+const figure = (w, docs) => {
+  const shown = (a) => Number(a.value).toFixed(w.decimals ?? 2)
+  return {
+    kind: 'figure',
+    questions: [
+      { id: 'date', label: label(w, 'date', 'Date of the meeting'), kind: 'date' },
+      { id: 'value', label: label(w, 'value', 'The figure'), kind: 'number' },
+      { id: 'yes', label: label(w, 'yes', 'Votes in favor'), kind: 'count', optional: true },
+      { id: 'no', label: label(w, 'no', 'Votes against'), kind: 'count', optional: true },
+      docs,
+    ],
+    check: (a) => ((a.yes === undefined || a.yes === '') !== (a.no === undefined || a.no === '') ? ['Give both vote counts, or neither.'] : []),
+    banner: (a) => say(w.banner, { date: monthDay(a.date), value: shown(a) }),
+    timeline: (a) => ({
+      date: a.date,
+      text: say(w.timeline, { date: monthDay(a.date), value: shown(a), voted: blank(a.yes) ? w.set : say(w.voted, { yes: a.yes, no: a.no }) }),
+      fact: { name: w.fact, value: Number(a.value) },
+    }),
+  }
+}
+
+const KINDS = { referendum, version, amount, amounts, meeting, announcement, document, table: tableKind, figure }
 
 // ---------- an instance's types ----------
 
@@ -450,6 +480,7 @@ export const validate = (t, answers, ctx) => {
     if (q.kind === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) problems.push(`${q.label}: not a date`)
     if (q.kind === 'count' && !/^\d+$/.test(String(v))) problems.push(`${q.label}: a whole number, please`)
     if (q.kind === 'money' && !/^\d+(\.\d{1,2})?$/.test(String(v))) problems.push(`${q.label}: an amount in dollars, digits only`)
+    if (q.kind === 'number' && !/^\d+(\.\d+)?$/.test(String(v))) problems.push(`${q.label}: a number, digits only`)
     if (q.kind === 'choice' && !q.options.some(([k]) => k === v)) problems.push(`${q.label}: choose one of the options`)
     if (q.kind === 'links') problems.push(...linkProblems(v))
   }

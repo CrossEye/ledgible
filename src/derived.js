@@ -129,6 +129,19 @@ export const KINDS = {
 
 // ---------- inputs ----------
 
+// A fact's value as known on the view's date (y.at): from year.json's
+// facts and from published events that set it (a figure event's timeline
+// carries { fact: { name, value } }), the latest dated before that morning.
+export const factValue = (y, name, missing = (why) => new Error(`fact:${name} ${why} on ${y.at}`)) => {
+  const f = y.facts?.[name]
+  const fromEvents = (y.events ?? []).filter((e) => e.timeline?.fact?.name === name).map((e) => ({ value: e.timeline.fact.value, date: e.timeline.date }))
+  if (f == null && !fromEvents.length) throw missing('is not a fact of the year')
+  const known = [...(f == null ? [] : Array.isArray(f) ? f : [f]).map((x) => (typeof x === 'object' ? x : { value: x })), ...fromEvents]
+    .filter((x) => !x.date || x.date < y.at).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+  if (!known.length) throw missing('is not known yet')
+  return known.at(-1).value
+}
+
 // The value of an input reference in a view's context; a missing one is
 // an error naming it.
 export const resolveInput = (c, ref, where) => {
@@ -145,12 +158,7 @@ export const resolveInput = (c, ref, where) => {
     return cents / 100
   }
   if (kind === 'fact') {
-    const f = c.y.facts?.[rest]
-    if (f == null) throw missing('is not a fact of the year')
-    const known = (Array.isArray(f) ? f : [f]).map((x) => (typeof x === 'object' ? x : { value: x }))
-      .filter((x) => !x.date || x.date < c.y.at).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-    if (!known.length) throw missing('is not known yet')
-    return known.at(-1).value
+    return factValue(c.y, rest, missing)
   }
   if (kind === 'table') {
     const [path, row, col] = rest.split('/')

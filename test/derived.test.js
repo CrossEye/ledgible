@@ -75,3 +75,17 @@ test('the mill rate worksheet shows only the lines it has', async () => {
   assert.doesNotMatch(html, /NaN|Collection rate/)
   assert.match(html, /Mill rate<\/th><td class="num ">31\.58</)
 })
+
+test('a figure event sets a fact from its date', async () => {
+  const { types } = await import('../src/events.js')
+  const { factValue } = await import('../src/derived.js')
+  const t = types({ format: 1, types: { mill: { use: 'figure', label: 'Mill rate', fact: 'millRate', banner: 'On {date}, the rate was set at {value}.', timeline: 'The Board{voted} the rate at {value} mills.', voted: ' voted {yes} to {no} to set', set: ' set' } } }).mill
+  const a = { date: '2026-06-17', value: '31.58', yes: '6', no: '0' }
+  assert.deepEqual(t.check(a), [])
+  const tl = t.timeline(a)
+  assert.equal(tl.text, 'The Board voted 6 to 0 to set the rate at 31.58 mills.')
+  assert.deepEqual(tl.fact, { name: 'millRate', value: 31.58 })
+  const y = (at) => ({ at, facts: { millRate: [{ value: 31.59, date: '2025-06-10' }] }, events: [{ timeline: tl }] })
+  assert.equal(factValue(y('2026-06-17'), 'millRate'), 31.59)
+  assert.equal(factValue(y('2026-06-18'), 'millRate'), 31.58)
+})

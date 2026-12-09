@@ -319,10 +319,10 @@ const field = (q, h) => {
       el('label', { for: id }, q.label, q.optional ? el('span', { class: 'optional' }, ' (optional)') : null, h),
       el('textarea', { id, name: q.id, rows: '5' }))
   }
-  const type = { date: 'date', count: 'number', money: 'number' }[q.kind] ?? 'text'
+  const type = { date: 'date', count: 'number', money: 'number', number: 'number' }[q.kind] ?? 'text'
   return el('div', { class: 'field' },
     el('label', { for: id }, q.label, q.optional ? el('span', { class: 'optional' }, ' (optional)') : null, h, hint(q)),
-    el('input', { id, name: q.id, type, min: type === 'number' ? '0' : false, step: q.kind === 'money' ? '0.01' : false, inputmode: type === 'number' ? 'numeric' : false }))
+    el('input', { id, name: q.id, type, min: type === 'number' ? '0' : false, step: q.kind === 'money' ? '0.01' : q.kind === 'number' ? 'any' : false, inputmode: q.kind === 'number' ? 'decimal' : type === 'number' ? 'numeric' : false }))
 }
 
 const money = (cents) => `${cents < 0 ? '−' : ''}$${(Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
