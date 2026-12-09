@@ -58,8 +58,41 @@ const lcs = (a, b) => {
   return pairs
 }
 
-export const mergeVersions = (versions) => {
+// A reference key whose target differs between versions (numbered links
+// renumbered as documents are added) is made an inline link in each version
+// before merging, so each version keeps its own targets.
+const refsOf = (body) => new Map(blocksOf(body).refs.map((r) => {
+  const m = r.match(/^\s*\[([^\]]+)\]:\s+(\S+)(.*)$/)
+  return [m[1].toLowerCase(), m[2]]
+}))
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export const inlineConflicts = (versions) => {
+  const seen = new Map()
+  const conflicts = new Set()
+  for (const v of versions) for (const [k, url] of refsOf(v.body)) {
+    if (seen.has(k) && seen.get(k) !== url) conflicts.add(k)
+    seen.set(k, url)
+  }
+  if (!conflicts.size) return versions
+  return versions.map((v) => {
+    const refs = refsOf(v.body)
+    let body = v.body
+    for (const k of conflicts) {
+      const url = refs.get(k)
+      if (!url) continue
+      const key = escape(k)
+      body = body
+        .replace(new RegExp(`^\\s{0,3}\\[${key}\\]:\\s+\\S+.*\\n?`, 'gim'), '')
+        .replace(new RegExp(`\\]\\[${key}\\]`, 'gi'), `](${url})`)
+        .replace(new RegExp(`\\[([^\\]]+)\\]\\[\\]`, 'g'), (m, t) => (t.toLowerCase() === k ? `[${t}](${url})` : m))
+    }
+    return { ...v, body }
+  })
+}
+
+export const mergeVersions = (given) => {
   // versions: [{ from, meta, body }], in date order.
+  const versions = inlineConflicts(given)
   let merged = []
   versions.forEach((v, k) => {
     const { blocks } = blocksOf(v.body)

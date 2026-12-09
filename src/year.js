@@ -142,13 +142,15 @@ export const withUploads = (y) => {
 }
 
 // The date a transcribed table became public: its own date, or its stage's
-// (a version or step of the year). A table naming a stage the year does not
-// have stops the build, so a table never shows before its time.
-export const tableDate = (y, t) => {
+// (a version or step of the year). A table whose stage is not yet in the
+// year is not yet public (a replay adds the stages as it goes); on the
+// current site (at NOW) every table's stage must be there, so a misspelled
+// stage stops the build.
+export const tableDate = (y, t, at) => {
   if (t.date || !t.stage) return t.date
   const s = [...(y.stages ?? []), ...(y.summarySteps ?? [])].find((x) => x.id === t.stage)
-  if (!s) throw new Error(`table ${t.id}: no stage ${t.stage} in the year`)
-  return s.date
+  if (!s && at === NOW) throw new Error(`table ${t.id}: no stage ${t.stage} in the year`)
+  return s ? s.date : NOW
 }
 
 // A table as known on a date: a table that grows (a row for each stage, a
@@ -173,7 +175,7 @@ export const viewYear = (y, at = NOW) => {
     townSteps: (y.townSteps ?? []).filter((t) => seen(t.date)),
     events: (y.events ?? []).filter((e) => seen(e.answers.date)),
     sources: Object.fromEntries(Object.entries(y.sources ?? {}).filter(([, s]) => seen(s.date))),
-    tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => seen(tableDate(y, t))).map((t) => tableAt(t, seen))])),
+    tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => { const d = tableDate(y, t, at); return d !== NOW && seen(d) }).map((t) => tableAt(t, seen))])),
     accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts ?? {})))].sort(),
   }
 }
