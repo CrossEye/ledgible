@@ -6,7 +6,10 @@
 // An instance's components.json:
 //   { "components": [{ "id": "operating", "name": "Operating budget",
 //                      "short": "Operating", "ledger": "expenditures" }, ...] }
-// Without one, a year has a single component, "budget".
+// Without one, a year has a single component, "budget". Other keys:
+// "accounts" (below), "url" (where the part has a site of its own), and
+// "voteNote" (HTML shown in [[votes]] for a part voted on elsewhere, until a
+// result is recorded for it).
 //
 // Amounts. A full version (a ledger stage) is an amount for its component
 // (stage.component, else the component that names its ledger, else the

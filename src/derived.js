@@ -113,7 +113,7 @@ const millTable = (r, spec, c, inputs) => {
     inputs.offsets ? line(`Less ${spec.offsetLabel ?? 'other offsets'}`, dollars(-inputs.offsets * 100)) : '',
     line('To be raised by taxes', dollars(r.levy * 100)),
     line('Net taxable grand list', dollars(inputs.grandList * 100)),
-    inputs.collection !== 1 ? line('Collection rate', `${(inputs.collection * 100).toFixed(1)}%`) : '',
+    inputs.collection != null && inputs.collection !== 1 ? line('Collection rate', `${(inputs.collection * 100).toFixed(1)}%`) : '',
     r.capped ? line(`Motor vehicles, at the cap of ${r.cap} mills`, dollars(inputs.motorVehicles.grandList * 100)) : '',
     `<tr class="subtotal"><th scope="row">Mill rate</th>${num(r.mill.toFixed(2))}</tr>`,
   ].join('')

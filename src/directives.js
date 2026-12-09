@@ -21,7 +21,7 @@
 import { codeName, resolve } from './categories.js'
 import { checksDirective, knownChecks } from './checks.js'
 import { derivedDirective } from './derived.js'
-import { amountsAt, DEFAULT, stepTotal, voteStatus } from './components.js'
+import { amountsAt, DEFAULT, splitVersion, stepTotal, voteStatus } from './components.js'
 import { hbars } from './charts.js'
 import { dollars, esc, longDate, MINUS, percent, shortDate, signed, yearLabel } from './format.js'
 import { changeCell, hashOf, num, pickTable, renderTable, table } from './tables.js'
@@ -34,6 +34,9 @@ export const context = (y, { site = {}, snapshots = [], today, cats, variant = '
   const role = (r) => y.stages.find((s) => s.role === r)
   const base = y.stages.find((s) => s.baseline) ?? role('baseline')
   if (!base) throw new Error(`no baseline stage on ${y.at}`)
+  // A baseline read from a spreadsheet has its parts from its accounts
+  // (components.js); the same every time, so it is kept on the stage.
+  if (!base.components && base.amounts && components.length > 1) base.components = splitVersion(components, base, y.ledger)
   const previous = role('previous') ?? y.stages.find((s) => s.history && !s.baseline)
   // This year's full versions (every account), in date order; `full` is the
   // newest. A version identical to the next one is not shown as a column.
@@ -180,25 +183,30 @@ const changes = (c, from, to) => {
   }) + notes.map((r) => `<p class="note">Not shown: ${esc(r.note)}</p>`).join('')
 }
 
-const lines = (c) => {
+// [[lines]]: every account, in sections; [[lines A B]], only sections A
+// and B (category ids, or codes when lines are grouped by a code).
+const lines = (c, ...only) => {
   if (!c.full) return ''
   const cs = cols(c)
   // Sections: the variant's categories, or the accounts grouped by a code.
   const by = c.v.lineItems ?? 'category'
-  const sections = by === 'category'
-    ? c.v.categories.map((g) => ({ head: esc(g.name), name: g.name, list: g.accounts }))
-    : c.byCodeOf(by, c.y.accounts).map(([code, list]) => ({ head: `${c.chip(code)}${esc(c.nameOf(by, code))}`, name: c.nameOf(by, code), list }))
+  const all = by === 'category'
+    ? c.v.categories.map((g) => ({ id: g.id, head: esc(g.name), name: g.name, list: g.accounts }))
+    : c.byCodeOf(by, c.y.accounts).map(([code, list]) => ({ id: code, head: `${c.chip(code)}${esc(c.nameOf(by, code))}`, name: c.nameOf(by, code), list }))
+  for (const id of only) if (!all.some((x) => x.id === id)) throw new Error(`[[lines ${only.join(' ')}]]: no section ${id}`)
+  const sections = only.length ? all.filter((x) => only.includes(x.id)) : all
   const body = sections.map(({ head, name, list }) => {
     const sub = cs.map((s) => c.sumOf(s, list))
     return `<tbody><tr class="group"><th scope="rowgroup" colspan="${cs.length + 2}">${head}</th></tr>
 ${list.map((acct) => `<tr><th scope="row"><span class="code">${acct}</span> ${esc(c.y.descriptions[acct] ?? '')}</th>${cs.map((s) => num(dollars(s.amounts[acct] ?? 0))).join('')}${changeCell((c.full.amounts[acct] ?? 0) - (c.base.amounts[acct] ?? 0))}</tr>`).join('\n')}
 ${list.length > 1 ? `<tr class="subtotal"><th scope="row">${esc(name)}, total</th>${sub.map((x) => num(dollars(x))).join('')}${changeCell(sub.at(-1) - sub[1])}</tr>` : ''}</tbody>`
   }).join('\n')
-  const tot = cs.map((s) => total(s.amounts))
+  // The total of the sections shown (all of them: every line).
+  const tot = cs.map((s) => (only.length ? sections.reduce((n, x) => n + c.sumOf(s, x.list), 0) : total(s.amounts)))
   return table({
-    caption: 'Every account',
+    caption: only.length ? `Every account: ${esc(sections.map((x) => x.name).join(', '))}` : 'Every account',
     head: ['Account', ...colHead(c), changeHead(c)],
-    rows: `${body}<tfoot><tr><th scope="row">Total of the lines</th>${tot.map((t) => num(dollars(t))).join('')}${changeCell(tot.at(-1) - tot[1])}</tr></tfoot>`,
+    rows: `${body}<tfoot><tr><th scope="row">${only.length ? 'Total' : 'Total of the lines'}</th>${tot.map((t) => num(dollars(t))).join('')}${changeCell(tot.at(-1) - tot[1])}</tr></tfoot>`,
     cls: 'wide lines',
     kinds: colKinds(c),
   }) + (c.y.relabeled ?? []).map((r) => `<p class="note">${esc(r.note)}</p>`).join('')
@@ -394,12 +402,15 @@ const tableDirective = (c, ref = '', opts = {}) => {
 
 // [[components STAGE]]: each component's amount at a stage (default the
 // latest step), beside the baseline's when it has them (base.components).
+// A component's name, linked to its own site when it has one.
+const partName = (k) => (k.url ? `<a href="${esc(k.url)}">${esc(k.name)}</a>` : esc(k.name))
+
 const componentsTable = (c, id = 'latest') => {
   const s = id === 'latest' ? c.latest() : c.pick(id) ?? (c.y.summarySteps ?? []).find((x) => x.id === id)
   if (!s) throw new Error(`stage ${id} is not known on ${c.y.at}`)
   const now = c.componentsAt(s)
   const was = c.base.components ?? null
-  const rows = c.components.map((k) => `<tr><th scope="row">${esc(k.name)}</th>${was ? num(dollars(was[k.id] ?? 0)) : ''}${num(now[k.id] == null ? '&ndash;' : dollars(now[k.id]))}${was ? changeCell((now[k.id] ?? 0) - (was[k.id] ?? 0)) : ''}</tr>`).join('')
+  const rows = c.components.map((k) => `<tr><th scope="row">${partName(k)}</th>${was ? num(dollars(was[k.id] ?? 0)) : ''}${num(now[k.id] == null ? '&ndash;' : dollars(now[k.id]))}${was ? changeCell((now[k.id] ?? 0) - (was[k.id] ?? 0)) : ''}</tr>`).join('')
   const sum = (m) => Object.values(m).reduce((a, b) => a + b, 0)
   return table({
     caption: `The ${esc(c.yr)} budget by part: ${esc(s.short ?? s.label)}`,
@@ -416,7 +427,9 @@ export const statusText = (c, id) => {
   return !v ? 'not yet voted on' : `${v.passed ? 'passed' : 'failed'} on ${longDate(v.date)}`
 }
 
-// [[votes]]: each component's latest vote.
+// [[votes]]: each component's latest vote. A component voted on somewhere
+// else (a regional district's budget, voted on across its member towns)
+// gives its voteNote instead.
 const votes = (c) => {
   const st = voteStatus(c.y)
   return table({
@@ -424,7 +437,8 @@ const votes = (c) => {
     head: ['Part', 'Latest vote', 'Result', 'Yes', 'No'],
     rows: `<tbody>${c.components.map((k) => {
       const v = st[k.id]
-      return `<tr><th scope="row">${esc(k.name)}</th>${v ? `<td class="num">${longDate(v.date)}</td><td class="num">${v.passed ? 'Passed' : 'Failed'}</td>${num(v.yes?.toLocaleString('en-US') ?? '&ndash;')}${num(v.no?.toLocaleString('en-US') ?? '&ndash;')}` : `<td class="num">&ndash;</td><td class="num">Not yet voted on</td>${num('&ndash;')}${num('&ndash;')}`}</tr>`
+      if (!v && k.voteNote) return `<tr><th scope="row">${partName(k)}</th><td colspan="4">${k.voteNote}</td></tr>`
+      return `<tr><th scope="row">${partName(k)}</th>${v ? `<td class="num">${longDate(v.date)}</td><td class="num">${v.passed ? 'Passed' : 'Failed'}</td>${num(v.yes?.toLocaleString('en-US') ?? '&ndash;')}${num(v.no?.toLocaleString('en-US') ?? '&ndash;')}` : `<td class="num">&ndash;</td><td class="num">Not yet voted on</td>${num('&ndash;')}${num('&ndash;')}`}</tr>`
     }).join('')}</tbody>`,
   })
 }

@@ -50,8 +50,10 @@ export const toCents = (s) => Math.round(Number(s) * 100)
 export const column = (rows, key, isAccount = accountTest()) =>
   Object.fromEntries(rows.filter((r) => isAccount(r.account)).map((r) => [r.account, toCents(r[key])]))
 
-export const descriptions = (rows, isAccount = accountTest()) =>
-  Object.fromEntries(rows.filter((r) => isAccount(r.account)).map((r) => [r.account, (r.description ?? '').trim()]))
+// A ledger may name the column its descriptions are in ("description":
+// "name", say); by default, "description".
+export const descriptions = (rows, isAccount = accountTest(), key = 'description') =>
+  Object.fromEntries(rows.filter((r) => isAccount(r.account)).map((r) => [r.account, (r[key] ?? r.description ?? '').trim()]))
 
 export const total = (amounts) => Object.values(amounts).reduce((a, b) => a + b, 0)
 
@@ -84,7 +86,8 @@ export const assemble = (config, files, ledger) => {
     if (!s.file) return s
     const rows = files[s.file]
     if (!rows) throw new Error(`stage ${s.id}: no file ${s.file}`)
-    Object.assign(desc, { ...descriptions(rows, isAccount), ...desc })
+    // The first file to describe an account names it; a blank names nothing.
+    for (const [a, d] of Object.entries(descriptions(rows, isAccount, ledger?.description))) if (d && !desc[a]) desc[a] = d
     return { ...s, amounts: column(rows, s.column, isAccount) }
   })
   for (const [acct, d] of Object.entries(config.descriptions ?? {})) desc[acct] = d

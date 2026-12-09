@@ -62,3 +62,16 @@ test("the mill rate reproduces Andover's May 27, 2026 calculation", () => {
   // With the motor vehicle cap of 32.46 mills, 31.68 is under it.
   assert.equal(millRate({ expenditures: 13338412, revenue: 2892777, fundBalance: 100000, abatements: 45000, offsets: 258876, grandList: 319777200, motorVehicles: { grandList: 30000000, cap: 32.46 } }).capped, false)
 })
+
+test('the mill rate worksheet shows only the lines it has', async () => {
+  const { derivedDirective } = await import('../src/derived.js')
+  const c = {
+    y: { at: '2026-06-03', facts: { gl: 319777200, mv: 36077800 } },
+    base: { components: {} }, stage: {}, pick: () => null, latest: () => ({ id: 'x' }), totalOf: () => 1330622500, componentsAt: () => ({}),
+    components: [],
+    plugins: { derived: { mill: { use: 'millRate', inputs: { expenditures: 'total:latest', revenue: 2892777, fundBalance: 100000, abatements: 45000, offsets: 258876, grandList: 'fact:gl', motorVehicles: { cap: 32.46, grandList: 'fact:mv' } } } } },
+  }
+  const html = derivedDirective(c, 'mill')
+  assert.doesNotMatch(html, /NaN|Collection rate/)
+  assert.match(html, /Mill rate<\/th><td class="num ">31\.58</)
+})

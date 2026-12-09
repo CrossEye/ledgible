@@ -59,6 +59,7 @@ const dayOf = (at) => (at ?? new Date().toISOString()).slice(0, 10)
 export const store = (files, instance) => {
   const { types, workflow, people, ledger = {} } = instance
   const isAccount = accountTest(ledger)
+  const totalRow = ledger.totalRow ? new RegExp(ledger.totalRow, 'i') : undefined
   const typeOf = (kind) => Object.values(types).find((t) => t.kind === kind)
 
   const readJson = async (p, fallback) => { const b = await files.read(p); return b ? JSON.parse(b.toString('utf8')) : fallback }
@@ -90,7 +91,7 @@ export const store = (files, instance) => {
   const uploadReport = async (grid, mapping, expected, except, date) => {
     const { y, fulls } = await steps(except)
     const previous = (date ? fulls.filter((s) => s.date <= date) : fulls).at(-1) ?? null
-    const r = report(grid, mapping, previous?.amounts ?? {}, expected ? Math.round(Number(expected) * 100) : null, isAccount)
+    const r = report(grid, mapping, previous?.amounts ?? {}, expected ? Math.round(Number(expected) * 100) : null, isAccount, totalRow)
     const desc = Object.fromEntries(r.rows.map((x) => [x.account, x.description]))
     return { ...r, hasPrevious: !!previous, previousLabel: previous?.label ?? null,
       changed: r.changed.map((c) => ({ ...c, description: desc[c.account] || y.descriptions[c.account] || '' })) }
@@ -135,7 +136,7 @@ export const store = (files, instance) => {
   const saveId = (taken, id, eventId) => (taken.some((s) => s.id === id) ? `${id}${WAITING}${eventId}` : id)
 
   const saveVersion = async (t, answers, upload, eventId) => {
-    const r = report(upload.grid, upload.mapping, {}, null, isAccount)
+    const r = report(upload.grid, upload.mapping, {}, null, isAccount, totalRow)
     const { date, kind } = answers
     const y = await yearConfig()
     const st = t.stage(answers)

@@ -59,15 +59,17 @@ export const guessMapping = (grid, isAccount = ANY_CODE) => {
 
 // One amount per account, using a mapping. Rows that are not account rows
 // are skipped, except a row labeled as the final total, whose amount is
-// returned as printedTotal.
-export const extract = (grid, { account, description, amount }, isAccount = ANY_CODE) => {
+// returned as printedTotal. A ledger whose report has several "grand
+// total" rows (expenditures and revenues) names its own (totalRow, a
+// pattern).
+export const extract = (grid, { account, description, amount }, isAccount = ANY_CODE, totalRow = TOTAL_ROW) => {
   const rows = []
   const problems = []
   const seen = new Map()
   let printedTotal = null
   grid.forEach((r, i) => {
     if (!isAccountRow(r, account, isAccount)) {
-      if (r.some((v) => TOTAL_ROW.test(text(v)))) {
+      if (r.some((v) => totalRow.test(text(v)))) {
         const cents = toCents(r[amount])
         if (cents !== null && cents !== 0) printedTotal = cents
       }
@@ -102,8 +104,8 @@ export const compare = (rows, previous = {}) => {
 }
 
 // Everything the console shows before anything is saved.
-export const report = (grid, mapping, previous, expectedCents, isAccount) => {
-  const { rows, problems, printedTotal } = extract(grid, mapping, isAccount)
+export const report = (grid, mapping, previous, expectedCents, isAccount, totalRow) => {
+  const { rows, problems, printedTotal } = extract(grid, mapping, isAccount, totalRow)
   const cmp = compare(rows, previous)
   const checks = [...problems]
   if (!rows.length) checks.push('No account rows were found with this mapping.')

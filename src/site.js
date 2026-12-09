@@ -87,6 +87,8 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
       const content = relink(renderBody(page.body, ctx, at, reg), up)
       const nav = present.map((p) => `<li><a href="${here(p.path)}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${esc(p.nav)}</a></li>`).join('')
       const bars = [
+        // site.json "demo": a line saying the site is a demonstration.
+        site.demo ? `<div class="demo-banner" role="note">${esc(site.demo)}</div>` : '',
         vc.banner ? fill(snippets['variant-bar'], { ...vars, banner: html(vc.banner.replace(/\{\{main\}\}/g, main)) }, snippets) : '',
         snap ? fill(snippets['snapshot-bar'], vars, snippets) : '',
       ].filter(Boolean).join('\n')
