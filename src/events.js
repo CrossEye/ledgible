@@ -71,7 +71,56 @@ const label = (w, id, fallback) => w.questions?.[id] ?? fallback
 // voteLabel } }, advisory (ask the non-binding counts), banner: { passed,
 // failed }, timeline: { passed, failed } }. Values: {date} {ballot}
 // {tally} (", 331 to 451" or empty).
-const referendum = (w, docs) => ({
+// With parts: { parts: { id: { option (the question's name), phrase,
+// component } }, banner: { parts }, timeline: { parts } }: several
+// questions on one ballot, each with its own result. A part's answers are
+// passed_<id> (yes, no, or "none": not on this ballot), yes_<id> and
+// no_<id>. Templates have {date} and {results}: each part's phrase and
+// result, with its tally in the banner ("the operating budget failed,
+// 1,258 to 2,523, and the capital budget passed"). The timeline carries
+// results by component (components.js).
+const byParts = (w, docs) => {
+  const ids = Object.keys(w.parts)
+  const on = (a) => ids.filter((p) => a[`passed_${p}`] === 'yes' || a[`passed_${p}`] === 'no')
+  // "a and b", but "a, 1 to 2, and b" once the items have commas of their own.
+  const list = (items) => (items.length === 2 && !items[0].includes(',') ? items.join(' and ')
+    : items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`)
+  const results = (a, tally) => list(on(a).map((p) => `${w.parts[p].phrase} ${a[`passed_${p}`] === 'yes' ? 'passed' : 'failed'}${tally && !blank(a[`yes_${p}`]) ? `, ${count(a[`yes_${p}`])} to ${count(a[`no_${p}`])}` : ''}`))
+  return {
+    kind: 'referendum',
+    questions: [
+      { id: 'date', label: label(w, 'date', 'Date of the referendum'), kind: 'date' },
+      ...ids.flatMap((p) => [
+        { id: `passed_${p}`, label: `${w.parts[p].option}: did it pass?`, kind: 'choice', options: [['yes', 'Yes, it passed'], ['no', 'No, it failed'], ['none', 'Not on this ballot']] },
+        { id: `yes_${p}`, label: `${w.parts[p].option}: "yes" votes`, kind: 'count', optional: true, show: { [`passed_${p}`]: ['yes', 'no'] } },
+        { id: `no_${p}`, label: `${w.parts[p].option}: "no" votes`, kind: 'count', optional: true, show: { [`passed_${p}`]: ['yes', 'no'] } },
+      ]),
+      docs,
+    ],
+    check: (a) => {
+      if (!on(a).length) return ['At least one question must have been on the ballot.']
+      const problems = []
+      for (const p of on(a)) {
+        const name = w.parts[p].option
+        if (blank(a[`yes_${p}`]) !== blank(a[`no_${p}`])) { problems.push(`${name}: give both the "yes" and "no" counts, or neither.`); continue }
+        if (blank(a[`yes_${p}`])) continue
+        const yes = Number(a[`yes_${p}`]), no = Number(a[`no_${p}`])
+        if (a[`passed_${p}`] === 'yes' && !(yes > no)) problems.push(`${name}: it passed, but "yes" is not more than "no". Check the counts.`)
+        if (a[`passed_${p}`] === 'no' && !(no >= yes)) problems.push(`${name}: it failed, but "yes" is more than "no". Check the counts.`)
+      }
+      return problems
+    },
+    banner: (a) => say(w.banner.parts, { date: monthDay(a.date), results: results(a, true) }),
+    timeline: (a) => ({
+      date: a.date,
+      text: say(w.timeline.parts, { date: monthDay(a.date), results: results(a, false) }),
+      results: on(a).map((p) => ({ component: w.parts[p].component ?? p, passed: a[`passed_${p}`] === 'yes',
+        ...(blank(a[`yes_${p}`]) ? {} : { yes: Number(a[`yes_${p}`]), no: Number(a[`no_${p}`]) }) })),
+    }),
+  }
+}
+
+const referendum = (w, docs) => (w.parts ? byParts(w, docs) : {
   kind: 'referendum',
   questions: [
     { id: 'date', label: label(w, 'date', 'Date of the referendum'), kind: 'date' },
@@ -108,6 +157,8 @@ const referendum = (w, docs) => ({
     ...(blank(a.yes) ? {} : { vote: { yes: Number(a.yes), no: Number(a.no) } }),
     voteLabel: w.ballots[a.ballot].voteLabel,
     ...(a.high !== undefined && a.high !== '' ? { advisory: { high: Number(a.high), low: Number(a.low), right: Number(a.right) } } : {}),
+    // A ballot naming its components records their results too.
+    ...(w.ballots[a.ballot].components ? { results: w.ballots[a.ballot].components.map((component) => ({ component, passed: a.passed === 'yes', ...(blank(a.yes) ? {} : { yes: Number(a.yes), no: Number(a.no) }) })) } : {}),
   }),
 })
 
@@ -159,10 +210,15 @@ const version = (w, docs) => ({
 // {amount}; timeline also {voted} (the vote, or the plain verb, from the
 // templates "voted" and "set") and {reduction} (", a reduction of $X" from
 // "reduction", or empty).
+// With parts ({ parts: { id: { option, phrase, component } } }) it asks
+// which part the amount is for; templates then have {part}, and the step
+// is that component's amount (components.js), compared with its previous
+// amount.
 const amount = (w, docs) => ({
   kind: 'amount',
   questions: [
     { id: 'date', label: label(w, 'date', 'Date of the meeting'), kind: 'date' },
+    ...(w.parts ? [{ id: 'part', label: label(w, 'part', 'Which part of the budget?'), kind: 'choice', options: options(w.parts) }] : []),
     { id: 'amount', label: label(w, 'amount', 'Amount'), kind: 'money' },
     { id: 'yes', label: label(w, 'yes', 'Votes in favor'), kind: 'count', optional: true },
     { id: 'no', label: label(w, 'no', 'Votes against'), kind: 'count', optional: true },
@@ -170,21 +226,29 @@ const amount = (w, docs) => ({
   ],
   check: (a, ctx = {}) => {
     const problems = []
-    if (ctx.previousAmount && Number(a.amount) > ctx.previousAmount) problems.push('This is more than the previous amount. Is that right?')
+    const before = w.parts ? ctx.previousParts?.[w.parts[a.part]?.component ?? a.part] : ctx.previousAmount
+    if (before && Number(a.amount) > before) problems.push('This is more than the previous amount. Is that right?')
     if ((a.yes === undefined || a.yes === '') !== (a.no === undefined || a.no === '')) problems.push('Give both vote counts, or neither.')
     return problems
   },
-  banner: (a) => say(w.banner, { date: monthDay(a.date), amount: money(a.amount) }),
-  timeline: (a, ctx = {}) => ({
-    date: a.date,
-    text: say(w.timeline, {
-      date: monthDay(a.date), amount: money(a.amount),
-      voted: a.yes ? say(w.voted, { yes: a.yes, no: a.no }) : w.set,
-      reduction: ctx.previousAmount ? say(w.reduction, { reduction: money(ctx.previousAmount - Number(a.amount)) }) : '',
-    }),
-  }),
+  banner: (a) => say(w.banner, { date: monthDay(a.date), amount: money(a.amount), part: w.parts?.[a.part]?.phrase ?? '' }),
+  timeline: (a, ctx = {}) => {
+    const before = w.parts ? ctx.previousParts?.[w.parts[a.part]?.component ?? a.part] : ctx.previousAmount
+    return {
+      date: a.date,
+      text: say(w.timeline, {
+        date: monthDay(a.date), amount: money(a.amount), part: w.parts?.[a.part]?.phrase ?? '',
+        voted: a.yes ? say(w.voted, { yes: a.yes, no: a.no }) : w.set,
+        reduction: before ? say(w.reduction, { reduction: money(before - Number(a.amount)) }) : '',
+      }),
+    }
+  },
   // The total-only step an amount is saved as.
-  step: (a) => ({ id: `${w.idPrefix ?? 'amount'}-${a.date}`, short: say(w.step.short, { date: apDate(a.date) }), label: w.step.label }),
+  step: (a) => {
+    const component = w.parts ? w.parts[a.part].component ?? a.part : null
+    return { id: `${w.idPrefix ?? 'amount'}-${component ? `${component}-` : ''}${a.date}`, short: say(w.step.short, { date: apDate(a.date), part: w.parts?.[a.part]?.option ?? '' }), label: say(w.step.label, { part: w.parts?.[a.part]?.option ?? '' }),
+      ...(component ? { component } : {}) }
+  },
 })
 
 // meeting: { label, questions, kinds: { id: { option, banner, timeline,

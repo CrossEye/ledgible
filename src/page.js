@@ -8,12 +8,14 @@
 //   [[unless flag]] ... [[end]]     shown when it is false
 //   [[name args]]                   a directive, alone on its line
 //   {{total:STAGE}} {{change:STAGE}} {{pct:STAGE}} {{compare:STAGE}}
+//   {{total:STAGE@COMPONENT}} (and the others)   one component's figure
+//   {{status:COMPONENT}}            "passed on June 16, 2026"
 //   {{year}} {{baseyear}}           and any other registered variable
 // Blocks do not nest. An unknown directive or stage stops the build, which
 // is how a figure not yet known stops it.
 
 import { marked } from 'marked'
-import { DIRECTIVES, FLAGS, figure, VARS } from './directives.js'
+import { DIRECTIVES, FLAGS, figure, statusText, VARS } from './directives.js'
 
 export const frontMatter = (text) => {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/)
@@ -66,7 +68,8 @@ export const renderBody = (body, ctx, at, reg = registries()) => {
       if (!d) throw new Error(`unknown directive ${name}`)
       return `\n${d(ctx, ...parseArgs(args.trim())).trim()}\n`
     })
-    .replace(/\{\{(total|change|pct|compare):([\w-]+)\}\}/g, (_, kind, id) => figure(ctx, kind, id))
+    .replace(/\{\{(total|change|pct|compare):([\w@-]+)\}\}/g, (_, kind, id) => figure(ctx, kind, id))
+    .replace(/\{\{status:([\w-]+)\}\}/g, (_, id) => statusText(ctx, id))
     .replace(/\{\{(\w+)\}\}/g, (all, name) => (reg.vars[name] ? reg.vars[name](ctx) : all))
   return marked.parse(filled)
 }

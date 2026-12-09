@@ -22,6 +22,7 @@
 import { planStatus, planYear } from '../calendar.js'
 import { linkList, relevant, validate } from '../events.js'
 import { report } from '../import.js'
+import { amountsAt } from '../components.js'
 import { approvalBlock, approversFor, describe, evaluate, may, ruleFor } from '../workflow.js'
 import { accountTest, assemble, baseId, parseCsv, settle, total, WAITING } from '../year.js'
 
@@ -102,8 +103,10 @@ export const store = (files, instance) => {
     const all = answers.date ? every.filter((s) => s.date <= answers.date) : every
     const last = all.at(-1)
     const lastAmount = [...all].reverse().find((s) => s.setBy)
+    const parts = last && instance.components ? amountsAt(all, instance.components, last, ledger.id) : {}
     const ctx = {
       previousAmount: last ? Math.round((last.amounts ? total(last.amounts) : last.total) / 100) : null,
+      previousParts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v / 100)])),
       amount: lastAmount ? Math.round(lastAmount.total / 100) : null,
     }
     if (t?.upload && upload?.grid) {
@@ -155,7 +158,7 @@ export const store = (files, instance) => {
     const y = await yearConfig()
     const st = t.step(answers)
     const id = saveId(y.summarySteps ?? [], st.id, eventId)
-    const step = { id, date: answers.date, short: st.short, label: st.label, total: Math.round(Number(answers.amount) * 100), setBy: t.id, event: eventId }
+    const step = { id, date: answers.date, short: st.short, label: st.label, total: Math.round(Number(answers.amount) * 100), ...(st.component ? { component: st.component } : {}), setBy: t.id, event: eventId }
     y.summarySteps = [...(y.summarySteps ?? []).filter((s) => s.id !== id), step]
     await writeJson('year.json', y)
     return id

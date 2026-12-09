@@ -19,6 +19,7 @@
 // defaults to its `short` label.
 
 import { codeName, resolve } from './categories.js'
+import { amountsAt, DEFAULT, stepTotal, voteStatus } from './components.js'
 import { hbars } from './charts.js'
 import { dollars, esc, longDate, MINUS, percent, shortDate, signed, yearLabel } from './format.js'
 import { changeCell, hashOf, num, pickTable, renderTable, table } from './tables.js'
@@ -26,7 +27,7 @@ import { diff, NOW, total } from './year.js'
 
 // ---------- the shared context ----------
 
-export const context = (y, { site = {}, snapshots = [], today, cats, variant = 'main', plugins = {}, downloads = [] } = {}) => {
+export const context = (y, { site = {}, snapshots = [], today, cats, variant = 'main', plugins = {}, downloads = [], components = DEFAULT } = {}) => {
   const stage = Object.fromEntries(y.stages.map((s) => [s.id, s]))
   const role = (r) => y.stages.find((s) => s.role === r)
   const base = y.stages.find((s) => s.baseline) ?? role('baseline')
@@ -41,8 +42,12 @@ export const context = (y, { site = {}, snapshots = [], today, cats, variant = '
     : id === 'base' || id === 'baseline' ? base
       : id === 'previous' ? previous
         : stage[id] ?? role(id))
-  // Totals are sums of the lines; a total-only step carries its total.
-  const totalOf = (s) => (s.amounts ? total(s.amounts) : s.total)
+  // Totals are sums of the lines; a total-only step carries its total. With
+  // several components, a step's total is all of them as of that step
+  // (components.js).
+  const everyStep = [...y.stages, ...(y.summarySteps ?? [])]
+  const totalOf = (s) => stepTotal(everyStep, components, s, y.ledger)
+  const componentsAt = (s) => amountsAt(everyStep, components, s, y.ledger)
   const period = (s) => s.period ?? s.short
   const v = resolve(cats, variant, y.accounts, y.descriptions)
   const codeOf = (kind) => (acct) => v.codesOf[acct]?.[kind]
@@ -71,7 +76,7 @@ export const context = (y, { site = {}, snapshots = [], today, cats, variant = '
     // toRoot leads from the view's root to the variant's, where they live.
     downloads, toRoot: y.at === NOW ? '' : '../',
     today: y.at === NOW ? today ?? new Date().toISOString().slice(0, 10) : y.at,
-    stage, base, previous, fulls, full, shownFulls, pick, totalOf, period,
+    stage, base, previous, fulls, full, shownFulls, pick, totalOf, period, components, componentsAt,
     baseTotal: totalOf(base),
     codeOf, byCodeOf,
     chip: (c) => `<span class="code">${esc(c)}</span> `,
@@ -268,9 +273,12 @@ const advisoryText = (c, a) => (c.site.text?.advisory ?? 'Non-binding question: 
 export const timelineItems = (y) => [...(y.townSteps ?? []), ...(y.events ?? []).filter((e) => e.timeline).map((e) => ({ ...e.timeline, sources: e.answers.documents ?? [] }))]
   .sort((a, b) => a.date.localeCompare(b.date))
 
+// Results by component, with counts: "Operating budget: Yes 1,767, no 1,048."
+const resultsText = (c, t) => (t.vote ? '' : (t.results ?? []).filter((r) => r.yes != null)
+  .map((r) => ` <strong class="vote">${esc(c.components.find((x) => x.id === r.component)?.name ?? r.component)}: ${voteText(r)}.</strong>`).join(''))
 const townsteps = (c) => `<ol class="timeline">${timelineItems(c.y).map((t) => `<li>
   <span class="t-date">${esc(t.dateLabel ?? shortDate(t.date))}</span>
-  <div class="t-body"><p>${esc(t.text)}${t.vote ? ` <strong class="vote">${esc(t.voteLabel ?? c.site.text?.voteLabel ?? 'Budget')}: ${voteText(t.vote)}.</strong>` : ''}</p>
+  <div class="t-body"><p>${esc(t.text)}${t.vote ? ` <strong class="vote">${esc(t.voteLabel ?? c.site.text?.voteLabel ?? 'Budget')}: ${voteText(t.vote)}.</strong>` : ''}${resultsText(c, t)}</p>
   ${t.advisory ? `<p class="t-aside">${advisoryText(c, t.advisory)}</p>` : ''}
   ${t.charter || t.sources?.length ? `<p class="t-src">${[t.charter ? charterLink(c, t.charter) : '', ...(t.sources ?? []).map(c.src)].filter(Boolean).join(' &middot; ')}</p>` : ''}</div>
 </li>`).join('\n')}</ol>`
@@ -380,11 +388,66 @@ const tableDirective = (c, ref = '', opts = {}) => {
   return renderTable(pickTable(t, opts), { title: opts.title, caption: opts.caption, notes: opts.notes !== 'false' }, links)
 }
 
+// ---------- components ----------
+
+// [[components STAGE]]: each component's amount at a stage (default the
+// latest step), beside the baseline's when it has them (base.components).
+const componentsTable = (c, id = 'latest') => {
+  const s = id === 'latest' ? c.latest() : c.pick(id) ?? (c.y.summarySteps ?? []).find((x) => x.id === id)
+  if (!s) throw new Error(`stage ${id} is not known on ${c.y.at}`)
+  const now = c.componentsAt(s)
+  const was = c.base.components ?? null
+  const rows = c.components.map((k) => `<tr><th scope="row">${esc(k.name)}</th>${was ? num(dollars(was[k.id] ?? 0)) : ''}${num(now[k.id] == null ? '&ndash;' : dollars(now[k.id]))}${was ? changeCell((now[k.id] ?? 0) - (was[k.id] ?? 0)) : ''}</tr>`).join('')
+  const sum = (m) => Object.values(m).reduce((a, b) => a + b, 0)
+  return table({
+    caption: `The ${esc(c.yr)} budget by part: ${esc(s.short ?? s.label)}`,
+    head: ['Part', ...(was ? [esc(c.base.short)] : []), esc(s.short ?? s.label), ...(was ? ['Change'] : [])],
+    rows: `<tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th>${was ? num(dollars(sum(was))) : ''}${num(dollars(sum(now)))}${was ? changeCell(sum(now) - sum(was)) : ''}</tr></tfoot>`,
+    kinds: [null, ...(was ? ['k-prior'] : []), c.kindOf(s), ...(was ? ['k-change'] : [])],
+  })
+}
+
+// Where a component's vote stands: "passed on June 16, 2026".
+export const statusText = (c, id) => {
+  if (!c.components.some((k) => k.id === id)) throw new Error(`no component ${id}`)
+  const v = voteStatus(c.y)[id]
+  return !v ? 'not yet voted on' : `${v.passed ? 'passed' : 'failed'} on ${longDate(v.date)}`
+}
+
+// [[votes]]: each component's latest vote.
+const votes = (c) => {
+  const st = voteStatus(c.y)
+  return table({
+    caption: 'Where each part of the budget stands',
+    head: ['Part', 'Latest vote', 'Result', 'Yes', 'No'],
+    rows: `<tbody>${c.components.map((k) => {
+      const v = st[k.id]
+      return `<tr><th scope="row">${esc(k.name)}</th>${v ? `<td class="num">${longDate(v.date)}</td><td class="num">${v.passed ? 'Passed' : 'Failed'}</td>${num(v.yes?.toLocaleString('en-US') ?? '&ndash;')}${num(v.no?.toLocaleString('en-US') ?? '&ndash;')}` : `<td class="num">&ndash;</td><td class="num">Not yet voted on</td>${num('&ndash;')}${num('&ndash;')}`}</tr>`
+    }).join('')}</tbody>`,
+  })
+}
+
 // ---------- inline figures ----------
 
 // {{total:STAGE}}, {{change:STAGE}}, {{pct:STAGE}}, {{compare:STAGE}}.
 // "latest" here is the newest step of any kind, total-only steps included.
-export const figure = (c, kind, id) => {
+// A stage may name a component: {{total:latest@capital}} is the capital
+// amount as of the latest step, compared with the baseline's capital.
+export const figure = (c, kind, ref) => {
+  const [id, part] = ref.split('@')
+  if (part) {
+    if (!c.components.some((k) => k.id === part)) throw new Error(`no component ${part}`)
+    const st = id === 'latest' ? c.latest() : id === 'base' || id === 'baseline' ? c.base : c.stage[id] ?? (c.y.summarySteps ?? []).find((x) => x.id === id) ?? c.pick(id)
+    if (!st) throw new Error(`stage ${id} is not known on ${c.y.at}`)
+    const t = (st === c.base ? c.base.components ?? {} : c.componentsAt(st))[part]
+    if (t == null) throw new Error(`stage ${id} has no amount for ${part} on ${c.y.at}`)
+    const b = c.base.components?.[part]
+    if (kind === 'total') return dollars(t)
+    if (b == null) throw new Error(`the baseline has no amount for ${part}`)
+    const pct = percent(b, t).replace(/^[+−]/, '')
+    if (kind === 'compare') return t === b ? 'the same as' : `${pct} ${t > b ? 'more' : 'less'} than`
+    return kind === 'change' ? dollars(Math.abs(t - b)) : pct
+  }
   const s = id === 'latest' ? c.latest()
     : id === 'base' || id === 'baseline' ? c.base
       : c.stage[id] ?? (c.y.summarySteps ?? []).find((x) => x.id === id) ?? c.pick(id)
@@ -397,7 +460,7 @@ export const figure = (c, kind, id) => {
 
 // ---------- the registries ----------
 
-export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective }
+export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes }
 
 export const FLAGS = {
   'has-budget': (c) => !!c.full,

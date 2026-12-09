@@ -5,6 +5,7 @@
 //   <instance>/
 //     site.json              the body, its contacts, documents, texts
 //     ledgers.json           how each ledger's accounts are read (optional)
+//     components.json        what is voted on separately (optional)
 //     categories.json        or categories.mjs
 //     data/                  year.json and the files it names; events.json
 //                            and banner.json from the console; tables/
@@ -22,6 +23,7 @@ import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { planYear } from '../calendar.js'
+import { componentList } from '../components.js'
 import { checkCategories } from '../categories.js'
 import { types } from '../events.js'
 import { frontMatter } from '../page.js'
@@ -103,6 +105,7 @@ export const loadInstance = async (instance, { data } = {}) => {
     site, ledgers, cats, year, banner,
     templates: await loadTemplates(instance),
     eventsConfig, calendarConfig,
+    components: componentList(await json(join(instance, 'components.json'), null)),
     plugins: {
       types: eventsConfig ? types(eventsConfig) : {},
       planYear: calendarConfig ? (year) => planYear(calendarConfig, year) : null,

@@ -40,7 +40,7 @@ export const sortPages = (pages) => pages
   .map((p) => ({ ...p, title: p.meta.title ?? p.slug, nav: p.meta.nav ?? p.meta.title ?? p.slug, order: Number(p.meta.order ?? 99), path: pagePath(p.slug) }))
   .sort((a, b) => a.order - b.order)
 
-export const buildVariant = ({ site, year, cats, variant = 'main', pages, templates, published = false, today, plugins = {}, extra = {}, banner = null }) => {
+export const buildVariant = ({ site, year, cats, variant = 'main', pages, templates, published = false, today, plugins = {}, extra = {}, banner = null, components }) => {
   const vc = cats.variants[variant]
   if (!vc) throw new Error(`no categories variant "${variant}"`)
   const depth = variantDepth(vc)
@@ -60,7 +60,7 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
   const views = [{ at: NOW, dir: '' }, ...snapshots.map((snap) => ({ at: snap.at, dir: `${snap.at}/`, snap }))]
   for (const { at, dir, snap } of views) {
     const y = viewYear(all, at)
-    const ctx = context(y, { site, snapshots, today, cats, variant, plugins, downloads })
+    const ctx = context(y, { site, snapshots, today, cats, variant, plugins, downloads, ...(components ? { components } : {}) })
     for (const page of sorted) {
       const up = page.path ? '../' : ''
       const root = up + (snap ? '../' : '')

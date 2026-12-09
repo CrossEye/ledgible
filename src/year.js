@@ -84,7 +84,7 @@ export const assemble = (config, files, ledger) => {
     return { ...s, amounts: column(rows, s.column, isAccount) }
   })
   for (const [acct, d] of Object.entries(config.descriptions ?? {})) desc[acct] = d
-  const accounts = [...new Set(stages.flatMap((s) => Object.keys(s.amounts)))].sort()
+  const accounts = [...new Set(stages.flatMap((s) => Object.keys(s.amounts ?? {})))].sort()
   return { ...config, stages, accounts, descriptions: desc }
 }
 
@@ -118,7 +118,7 @@ export const publishedOnly = (y) => {
   const stages = y.stages.filter((s) => !gone.has(s.id))
   return { ...y, stages, summarySteps: (y.summarySteps ?? []).filter((s) => !gone.has(s.id)),
     events: (y.events ?? []).filter((e) => e.status === 'published'),
-    accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts)))].sort() }
+    accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts ?? {})))].sort() }
 }
 
 // A corrected step gives way to its correction.
@@ -149,7 +149,7 @@ export const viewYear = (y, at = NOW) => {
     events: (y.events ?? []).filter((e) => seen(e.answers.date)),
     sources: Object.fromEntries(Object.entries(y.sources ?? {}).filter(([, s]) => seen(s.date))),
     tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => seen(tableDate(y, t)))])),
-    accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts)))].sort(),
+    accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts ?? {})))].sort(),
   }
 }
 

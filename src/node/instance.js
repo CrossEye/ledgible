@@ -2,6 +2,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { componentList } from '../components.js'
 import { store } from '../console/store.js'
 import { types } from '../events.js'
 import { accountTest } from '../year.js'
@@ -25,6 +26,7 @@ export const consoleConfig = async (instance) => {
     people: await json(join(instance, 'people.json')),
     ledgers,
     ledger: Object.values(ledgers)[0] ?? {},
+    components: componentList(await json(join(instance, 'components.json'), null)),
     readGrid,
   }
 }
