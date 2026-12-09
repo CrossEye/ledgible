@@ -23,9 +23,9 @@ export const bandSteps = (band, now) => {
 
 // The band's list as HTML. href(page) gives the link to a page from the
 // current one; page: the current page's slug.
-export const bandHtml = (band, now, href, page) => `<nav class="timeline" aria-label="${esc(band.label ?? 'Budget process')}">
+export const bandHtml = (band, now, href, page) => `<nav class="band-steps" aria-label="${esc(band.label ?? 'Budget process')}">
   <ol>${bandSteps(band, now).map((s) => {
     const label = s.page && s.state !== 'ahead' ? `<a href="${href(s.page)}">${esc(s.label)}</a>` : esc(s.label)
-    return `<li class="step ${s.state}${s.page === page && s.state !== 'ahead' ? ' this-page' : ''}"${s.state === 'here' ? ' aria-current="step"' : ''}><span class="dot" aria-hidden="true"></span><span class="when">${s.state === 'ahead' ? 'Expected ' : ''}${esc(shortDate(s.date))}</span><span class="what">${label}</span></li>`
+    return `<li class="band-step ${s.state}${s.page === page && s.state !== 'ahead' ? ' this-page' : ''}"${s.state === 'here' ? ' aria-current="step"' : ''}><span class="dot" aria-hidden="true"></span><span class="when">${s.state === 'ahead' ? 'Expected ' : ''}${esc(shortDate(s.date))}</span><span class="what">${label}</span></li>`
   }).join('')}</ol>
 </nav>`

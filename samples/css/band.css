@@ -14,18 +14,18 @@
 
 .budget-band { background: var(--band-bg); border-bottom: 1px solid var(--rule, #e2e2e2); }
 .budget-band .budget-title a { font-weight: 700; color: var(--band-ink); text-decoration: none; }
-.timeline { overflow-x: auto; padding: 0.6rem 0 0.4rem; }
-.timeline ol { display: flex; list-style: none; margin: 0; padding: 0 0 0.8rem; min-width: max-content; }
-.step { position: relative; display: flex; flex-direction: column; gap: 0.1rem; min-width: 8.5rem; max-width: 11rem; padding: 1.3rem 0.8rem 0 0; font-size: 0.82rem; color: var(--band-ink); }
-.step::before { content: ""; position: absolute; top: 0.45rem; left: 0; right: 0; border-top: 2px solid var(--band-line); }
-.step:last-child::before { right: auto; width: 1rem; }
-.step .dot { position: absolute; top: 0; left: 0; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--band-line); border: 2px solid var(--band-line); }
-.step .when { font-weight: 600; }
-.step .what a { color: inherit; }
-.step.here .dot { background: var(--band-mark); border-color: var(--band-here); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--band-here); }
-.step.here .what { font-weight: 700; }
-.step.here::after { content: "You are here"; position: absolute; top: -0.2rem; left: 1.4rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--band-here); }
-.step.ahead::before { border-top-style: dashed; border-color: var(--band-ahead); }
-.step.ahead .dot { background: #fff; border-color: var(--band-ahead); }
-.step.ahead .when, .step.ahead .what { color: var(--band-muted); }
-.step.this-page .what { text-decoration: underline 2px var(--band-mark); }
+.band-steps { overflow-x: auto; padding: 0.6rem 0 0.4rem; }
+.band-steps ol { display: flex; list-style: none; margin: 0; padding: 0 0 0.8rem; min-width: max-content; }
+.band-step { position: relative; display: flex; flex-direction: column; gap: 0.1rem; min-width: 8.5rem; max-width: 11rem; padding: 1.3rem 0.8rem 0 0; font-size: 0.82rem; color: var(--band-ink); }
+.band-step::before { content: ""; position: absolute; top: 0.45rem; left: 0; right: 0; border-top: 2px solid var(--band-line); }
+.band-step:last-child::before { right: auto; width: 1rem; }
+.band-step .dot { position: absolute; top: 0; left: 0; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--band-line); border: 2px solid var(--band-line); }
+.band-step .when { font-weight: 600; }
+.band-step .what a { color: inherit; }
+.band-step.here .dot { background: var(--band-mark); border-color: var(--band-here); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--band-here); }
+.band-step.here .what { font-weight: 700; }
+.band-step.here::after { content: "You are here"; position: absolute; top: -0.2rem; left: 1.4rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--band-here); }
+.band-step.ahead::before { border-top-style: dashed; border-color: var(--band-ahead); }
+.band-step.ahead .dot { background: #fff; border-color: var(--band-ahead); }
+.band-step.ahead .when, .band-step.ahead .what { color: var(--band-muted); }
+.band-step.this-page .what { text-decoration: underline 2px var(--band-mark); }

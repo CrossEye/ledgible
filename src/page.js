@@ -74,5 +74,7 @@ export const renderBody = (body, ctx, at, reg = registries()) => {
     .replace(/\{\{status:([\w-]+)\}\}/g, (_, id) => statusText(ctx, id))
     .replace(/\{\{derived:([\w.-]+)\}\}/g, (_, ref) => derivedText(ctx, ref))
     .replace(/\{\{(\w+)\}\}/g, (all, name) => (reg.vars[name] ? reg.vars[name](ctx) : all))
-  return marked.parse(filled)
+  // A table written in Markdown scrolls on its own on a narrow screen,
+  // rather than the page (directive tables have their own wrappers).
+  return marked.parse(filled).replace(/<table>([\s\S]*?)<\/table>/g, '<div class="md-scroll"><table class="md-table">$1</table></div>')
 }

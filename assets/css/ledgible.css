@@ -324,3 +324,8 @@ ul.checks.reconciled li, ul.checks.resolved li { border-left-color: var(--k-prio
 ul.checks p { margin: 0 0 var(--space-1); }
 .c-claim { color: var(--ink); }
 .c-computed, .c-src { font-size: var(--size-small); color: var(--muted); }
+
+/* ---------- tables written in Markdown ---------- */
+
+.md-scroll { overflow-x: auto; margin: var(--space-3) 0 var(--space-4); }
+.md-table { width: auto; }

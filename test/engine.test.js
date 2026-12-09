@@ -132,6 +132,6 @@ test('the band: steps once announced, done once past, you are here', async () =>
   assert.deepEqual(bandSteps(band, '2026-02-01').map((s) => `${s.label}:${s.state}`), ['Proposed:here', 'Adopted:ahead'])
   assert.deepEqual(bandSteps(band, '2026-02-24').map((s) => `${s.label}:${s.state}`), ['Proposed:done', 'Reductions:here', 'Adopted:ahead'])
   const h = bandHtml(band, '2026-02-24', (p) => `../${p}/`, 'changes')
-  assert.match(h, /<li class="step here this-page" aria-current="step">.*<a href="\.\.\/changes\/">Reductions<\/a>/)
+  assert.match(h, /<li class="band-step here this-page" aria-current="step">.*<a href="\.\.\/changes\/">Reductions<\/a>/)
   assert.match(h, /Expected April 6/)
 })
