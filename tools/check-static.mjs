@@ -5,7 +5,7 @@
 // From RHAM's demo (src/check-static.js). The site is served from a local
 // server for the run.
 //
-//   node tools/check-static.mjs <built site> [--current] [--limit N]
+//   node tools/check-static.mjs <built site> [--current] [--limit N] [--progress]
 //
 // --current checks only the current site (not the dated snapshots).
 // Exits 1 on any problem.
@@ -78,7 +78,10 @@ if (isMain(import.meta.url)) {
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
   const limit = Number(flag('--limit') ?? Infinity)
   const current = args.includes('--current') && !!args.splice(args.indexOf('--current'), 1)
-  const r = await checkStatic(args[0], { current, limit })
+  // --progress: one line per page checked, on stderr.
+  const progress = args.includes('--progress') && !!args.splice(args.indexOf('--progress'), 1)
+  const r = await checkStatic(args[0], { current, limit, log: progress ? (p) => process.stderr.write(`checked ${p}
+`) : () => {} })
   console.log(`${r.pages} pages, ${r.links} distinct links and files; ${r.problems.length ? `${r.problems.length} problems:` : 'no problems'}`)
   // The same problem on many pages is listed once, with where.
   const kinds = new Map()
