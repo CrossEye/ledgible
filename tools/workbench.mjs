@@ -43,7 +43,9 @@ export const workbench = async (instance, which) => {
   if (!b) throw new Error(`no workbench "${which}" (${Object.keys(BENCHES).join(', ')})`)
   const site = JSON.parse(await readFile(join(instance, 'site.json'), 'utf8'))
   const files = {}
-  for (const f of b.files) files[f] = JSON.parse(await readFile(join(instance, f), 'utf8').catch(() => 'null'))
+  // A file the instance does not have yet starts empty.
+  const EMPTY = { 'calendar.json': { format: 1, source: 'the calendar', items: [] }, 'components.json': { components: [{ id: 'budget', name: 'Budget', short: 'Budget' }] } }
+  for (const f of b.files) files[f] = JSON.parse(await readFile(join(instance, f), 'utf8').catch(() => 'null')) ?? EMPTY[f] ?? null
   const shell = await readFile(join(FRAMEWORK, 'tools', 'workbench', 'shell.html'), 'utf8')
   const body = await readFile(join(FRAMEWORK, 'tools', 'workbench', `${which}.js`), 'utf8')
   const engine = (await Promise.all(b.modules.map((m) => readFile(join(FRAMEWORK, m), 'utf8')))).map(inline).join('\n')
