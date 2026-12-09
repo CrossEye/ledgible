@@ -289,22 +289,21 @@ const sources = (c, which) => {
 }
 
 // [[upcoming]]: "What happens next", from announcement events, as of the
-// view date. It needs the instance's event library (plugins.upcomingListing)
-// and, for announcements from the year's calendar, plugins.planYear. An
+// view date. It needs the instance's event types (plugins.types) and, for
+// announcements from the year's calendar, plugins.planYear. An
 // announcement is dropped when:
 //  - a later one names the same meeting: same kind and date, or the
 //    earlier one was only a deadline or "not yet scheduled";
-//  - the meeting has happened: a matching step is recorded after the
-//    announcement;
+//  - the meeting has happened: the step it names (its type's `happens`) is
+//    recorded after the announcement;
 //  - its date has passed.
+const announcementType = (c) => Object.values(c.plugins.types ?? {}).find((t) => t.kind === 'announcement')
 export const upcomingItems = (c) => {
   const events = c.y.events ?? []
-  const ann = events.filter((e) => e.type === 'upcoming')
+  const at = announcementType(c)
+  const ann = at ? events.filter((e) => e.type === at.id) : []
   if (!ann.length) return []
-  const happened = (a, s) => s.answers.date > a.date && (
-    a.what === 'referendum' ? s.type === 'referendum'
-      : a.what === 'boe' ? s.type === 'budgetVersion'
-        : s.type === 'townMeeting' && s.answers.kind === a.what)
+  const happened = (a, s) => s.answers.date > a.date && at.happens(a, s)
   // An announcement from the year's calendar (e.plan) names its item: a
   // later announcement of the same item replaces it, and the item's own
   // step (its type, kind and turn) ends it.
@@ -329,9 +328,9 @@ export const upcomingItems = (c) => {
 const upcoming = (c) => {
   const items = upcomingItems(c)
   if (!items.length) return ''
-  if (!c.plugins.upcomingListing) throw new Error('[[upcoming]] needs an event library with upcomingListing')
+  const at = announcementType(c)
   return `<ul class="upcoming">${items.map((e) => {
-    const { head, text } = c.plugins.upcomingListing(e.answers)
+    const { head, text } = at.listing(e.answers)
     const docs = (e.answers.documents ?? []).map(c.link).join(' &middot; ')
     return `<li><strong>${esc(head)}</strong> ${esc(text)}${docs ? ` <span class="src">(${docs})</span>` : ''}</li>`
   }).join('\n')}</ul>`
@@ -340,8 +339,7 @@ const upcoming = (c) => {
 // [[versions]]: each full version after the first, with the explanation
 // recorded with it and the accounts that changed.
 const versions = (c) => {
-  const ev = (c.y.events ?? []).filter((e) => e.type === 'budgetVersion')
-  const explanation = (s) => ev.find((e) => e.version?.stage === s.id)?.answers.explanation?.trim()
+  const explanation = (s) => (c.y.events ?? []).find((e) => e.version?.stage === s.id)?.answers.explanation?.trim()
   return c.fulls.slice(1).map((s, i) => {
     const prev = c.fulls[i]
     const text = explanation(s)

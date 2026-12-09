@@ -7,7 +7,9 @@
   "exports": {
     ".": "./src/index.js",
     "./node": "./src/node/build.js",
-    "./compare": "./tools/compare-sites.mjs"
+    "./compare": "./tools/compare-sites.mjs",
+    "./src/*": "./src/*",
+    "./tools/*": "./tools/*"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

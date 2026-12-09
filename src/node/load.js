@@ -13,14 +13,16 @@
 //     templates/layouts/     *.html
 //     templates/snippets/    *.html
 //     assets/                copied into every variant's folder
-//     lib/                   optional modules: calendar.mjs (planYear),
-//                            events.mjs (upcomingListing), directives.mjs
-//                            ({ directives, flags, vars })
+//     events.json            the event types and their wording (events.js)
+//     calendar.json          the year's calendar rules (calendar.js)
+//     lib/directives.mjs     optional: { directives, flags, vars }
 
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { planYear } from '../calendar.js'
 import { checkCategories } from '../categories.js'
+import { types } from '../events.js'
 import { frontMatter } from '../page.js'
 import { assemble, parseCsv } from '../year.js'
 
@@ -80,13 +82,18 @@ export const loadInstance = async (instance, { data } = {}) => {
   const ledgers = await json(join(instance, 'ledgers.json'), {})
   const cats = await loadCategoriesFile(instance)
   const { year, banner } = await loadYear(data ?? join(instance, 'data'), ledgers)
-  const lib = join(instance, 'lib')
-  const [calendar, events, directives] = await Promise.all(['calendar', 'events', 'directives'].map((n) => module(join(lib, `${n}.mjs`))))
+  const directives = await module(join(instance, 'lib', 'directives.mjs'))
+  const eventsConfig = await json(join(instance, 'events.json'), null)
+  const calendarConfig = await json(join(instance, 'calendar.json'), null)
   return {
     dir: instance,
     site, ledgers, cats, year, banner,
     templates: await loadTemplates(instance),
-    plugins: { planYear: calendar?.planYear, upcomingListing: events?.upcomingListing },
+    eventsConfig, calendarConfig,
+    plugins: {
+      types: eventsConfig ? types(eventsConfig) : {},
+      planYear: calendarConfig ? (year) => planYear(calendarConfig, year) : null,
+    },
     extra: { directives: directives?.directives, flags: directives?.flags, vars: directives?.vars },
   }
 }
