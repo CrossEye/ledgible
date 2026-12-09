@@ -50,7 +50,19 @@ export const replay = async (instance, scriptPath, { out, today, buildSite = tru
   const isAccount = accountTest(config.ledger)
   const approvers = [script.approver ?? script.approvers].flat()
   const results = []
+  // A snapshot for the morning after `date` (one per morning).
+  const addSnapshot = async (date, title, text) => {
+    const y = JSON.parse(await readFile(join(dir, 'year.json'), 'utf8'))
+    y.snapshots = [...(y.snapshots ?? []).filter((s) => s.at !== nextDay(date)), { at: nextDay(date), title, text }]
+    await writeFile(join(dir, 'year.json'), `${JSON.stringify(y, null, 2)}\n`)
+  }
   for (const step of script.steps) {
+    // A step with no type only adds a snapshot: a change to the pages alone.
+    if (!step.type) {
+      await addSnapshot(step.date, step.snapshot, step.text ?? step.snapshot)
+      log(`${step.date} (snapshot) ${step.snapshot}`)
+      continue
+    }
     let upload
     if (step.upload) {
       const grid = await config.readGrid(step.upload, await readFile(join(instance, step.upload)))
@@ -68,11 +80,7 @@ export const replay = async (instance, scriptPath, { out, today, buildSite = tru
       const morning = nextDay(step.answers.date)
       await publishAll(year, { operator: script.operator, approvers, at: `${morning}T09:00:00-04:00`, approveAt: `${morning}T10:00:00-04:00` })
     }
-    if (step.snapshot) {
-      const y = JSON.parse(await readFile(join(dir, 'year.json'), 'utf8'))
-      y.snapshots = [...(y.snapshots ?? []), { at: nextDay(step.answers.date), title: step.snapshot, text: `The morning after: ${r.event.timeline.text}` }]
-      await writeFile(join(dir, 'year.json'), `${JSON.stringify(y, null, 2)}\n`)
-    }
+    if (step.snapshot) await addSnapshot(step.answers.date, step.snapshot, step.text ?? `The morning after: ${r.event.timeline?.text ?? step.snapshot}`)
     log(`${step.answers.date} ${config.types[step.type].label}`)
     if (r.event.banner) log(`  banner: ${r.event.banner}`)
     for (const w of r.event.warnings ?? []) log(`  WARNING: ${w}`)
