@@ -1,0 +1,217 @@
+{
+  "year": "2026-27",
+  "title": "2026–27 Budget",
+  "pages": "generic",
+  "school": {
+    "name": "Andover Elementary School",
+    "short": "AES",
+    "home": "https://andoverelementaryct.org/",
+    "address": "35 School Road Andover, CT 06232",
+    "phone": "860-742-7339",
+    "fax": "860-742-8288"
+  },
+  "stages": [
+    {
+      "id": "fy25",
+      "short": "2024–25 adopted",
+      "label": "2024–25 adopted budget",
+      "file": "prior-years.csv",
+      "column": "fy25_adopted",
+      "history": true
+    },
+    {
+      "id": "fy26",
+      "short": "2025–26 adopted",
+      "label": "2025–26 adopted budget",
+      "file": "prior-years.csv",
+      "column": "fy26_adopted",
+      "history": true,
+      "baseline": true
+    },
+    {
+      "id": "recommended",
+      "date": "2026-01-26",
+      "short": "Recommended, Jan. 26",
+      "label": "Superintendent's recommended budget",
+      "file": "versions/2026-01-26-recommended.csv",
+      "column": "amount"
+    },
+    {
+      "id": "approved",
+      "date": "2026-02-11",
+      "short": "Board approved, Feb. 11",
+      "label": "Budget approved by the Board of Education",
+      "file": "versions/2026-02-11-approved.csv",
+      "column": "amount"
+    },
+    {
+      "id": "final",
+      "date": "2026-06-25",
+      "short": "Final, June 25",
+      "label": "Final budget, adjusted to the amount approved at referendum",
+      "file": "versions/2026-06-25-final.csv",
+      "column": "amount"
+    }
+  ],
+  "summarySteps": [
+    {
+      "id": "bof-2026-05-06",
+      "date": "2026-05-06",
+      "short": "BOF amount, May 6",
+      "label": "Amount set by the Board of Finance",
+      "total": 501365100,
+      "bof": true,
+      "event": "2026-05-06-bofAmount-12"
+    },
+    {
+      "id": "bof-2026-05-27",
+      "date": "2026-05-27",
+      "short": "BOF amount, May 27",
+      "label": "Amount set by the Board of Finance",
+      "total": 483939000,
+      "bof": true,
+      "event": "2026-05-27-bofAmount-17"
+    }
+  ],
+  "objects": {
+    "101": "Teachers' salaries",
+    "102": "Instructional assistants",
+    "103": "Teacher substitutes",
+    "106": "Paraeducator substitutes",
+    "108": "Coaching and clubs",
+    "109": "Summer school",
+    "110": "Support staff salaries",
+    "111": "Administrative salaries",
+    "130": "Overtime",
+    "210": "Group life insurance",
+    "220": "FICA and Medicare",
+    "230": "Pension",
+    "240": "Retirement",
+    "250": "Tuition reimbursement",
+    "260": "Unemployment compensation",
+    "280": "Medical and dental benefits",
+    "310": "Board clerk",
+    "320": "Professional educational services",
+    "330": "Staff training",
+    "340": "Other professional services",
+    "350": "Technical services",
+    "420": "Cleaning services",
+    "430": "Repair and maintenance",
+    "432": "Technology repair and maintenance",
+    "510": "Student transportation",
+    "530": "Communications and licenses",
+    "540": "Advertising",
+    "550": "Printing and binding",
+    "560": "Tuition (magnet and outplacement)",
+    "580": "Travel",
+    "610": "General supplies",
+    "611": "ELA supplies",
+    "612": "Math supplies",
+    "613": "Science supplies",
+    "614": "Social studies supplies",
+    "622": "Electricity",
+    "623": "Propane",
+    "624": "Heating oil",
+    "626": "Gasoline",
+    "629": "Diesel",
+    "640": "Books and periodicals",
+    "641": "ELA books",
+    "642": "Math books",
+    "644": "Social studies books",
+    "650": "Technology supplies",
+    "810": "Dues and fees"
+  },
+  "groups": [
+    {
+      "id": "salaries",
+      "label": "Salaries",
+      "from": "100",
+      "to": "199"
+    },
+    {
+      "id": "benefits",
+      "label": "Benefits",
+      "from": "200",
+      "to": "299"
+    },
+    {
+      "id": "services",
+      "label": "Purchased services",
+      "from": "300",
+      "to": "599"
+    },
+    {
+      "id": "supplies",
+      "label": "Supplies, utilities and books",
+      "from": "600",
+      "to": "699"
+    },
+    {
+      "id": "other",
+      "label": "Dues and fees",
+      "from": "800",
+      "to": "899"
+    }
+  ],
+  "relabeled": [
+    {
+      "accounts": [
+        "002-610-2620-2623",
+        "002-610-2610-2623",
+        "002-610-2610-2625"
+      ],
+      "note": "The budget document lists interior facility supplies at $5,500 under 002-610-2620-2623 and cleaning supplies at $8,000. The district's accounting system carries interior supplies at $8,000 under 002-610-2610-2623 and cleaning supplies at $5,500. The total for the two is the same."
+    }
+  ],
+  "descriptions": {
+    "002-610-2610-2623": "Facility Supplies - Interior",
+    "002-610-2620-2623": "Facility Supplies - Interior"
+  },
+  "sources": {},
+  "charter": {
+    "base": "https://charter2024.andoverct.info/#",
+    "title": "Andover Town Charter (2024)"
+  },
+  "snapshots": [
+    {
+      "at": "2026-01-27",
+      "title": "The Superintendent's recommendation",
+      "text": "The morning after: The Superintendent recommended a budget of $5,063,651."
+    },
+    {
+      "at": "2026-02-12",
+      "title": "Approved by the Board of Education",
+      "text": "The morning after: The Board of Education approved a budget of $5,063,651."
+    },
+    {
+      "at": "2026-04-02",
+      "title": "The Board of Finance's public hearing",
+      "text": "The morning after: The Board of Finance held its public hearing on the town budget, which includes the school budget."
+    },
+    {
+      "at": "2026-04-10",
+      "title": "Sent to referendum",
+      "text": "The morning after: The Annual Town Budget Meeting sent the budget to referendum with the school budget unchanged."
+    },
+    {
+      "at": "2026-05-07",
+      "title": "After the May 5 referendum",
+      "text": "The morning after: The Board of Finance voted 4 to 3 to set the school budget at $5,013,651, a reduction of $50,000."
+    },
+    {
+      "at": "2026-05-28",
+      "title": "After the May 26 referendum",
+      "text": "The morning after: The Board of Finance voted 4 to 3 to set the school budget at $4,839,390, a reduction of $174,261."
+    },
+    {
+      "at": "2026-06-17",
+      "title": "Approved at referendum",
+      "text": "The morning after: At referendum, the school budget passed."
+    },
+    {
+      "at": "2026-06-26",
+      "title": "The final budget",
+      "text": "The morning after: The Board of Education approved the final budget of $4,839,390."
+    }
+  ]
+}

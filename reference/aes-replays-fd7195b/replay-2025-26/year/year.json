@@ -1,0 +1,102 @@
+{
+  "year": "2025-26",
+  "title": "2025–26 Budget",
+  "pages": "generic",
+  "school": {
+    "name": "Andover Elementary School",
+    "short": "AES",
+    "home": "https://andoverelementaryct.org/",
+    "address": "35 School Road Andover, CT 06232",
+    "phone": "860-742-7339",
+    "fax": "860-742-8288"
+  },
+  "stages": [
+    {
+      "id": "fy25",
+      "short": "2024–25 adopted",
+      "label": "2024–25 adopted budget",
+      "file": "transcribed/2025-01-08-supt-proposed.csv",
+      "column": "fy25_adopted",
+      "history": true,
+      "baseline": true
+    },
+    {
+      "id": "recommended",
+      "date": "2025-01-08",
+      "short": "Recommended, Jan. 8",
+      "label": "Superintendent's recommended budget",
+      "file": "versions/2025-01-08-recommended.csv",
+      "column": "amount"
+    },
+    {
+      "id": "approved",
+      "date": "2025-02-12",
+      "short": "Board approved, Feb. 12",
+      "label": "Budget approved by the Board of Education",
+      "file": "versions/2025-02-12-approved.csv",
+      "column": "amount"
+    },
+    {
+      "id": "final",
+      "date": "2025-06-11",
+      "short": "Final, June 11",
+      "label": "Final budget, adjusted to the amount approved at referendum",
+      "file": "versions/2025-06-11-final.csv",
+      "column": "amount"
+    }
+  ],
+  "summarySteps": [
+    {
+      "id": "bof-2025-05-07",
+      "date": "2025-05-07",
+      "short": "BOF amount, May 7",
+      "label": "Amount set by the Board of Finance",
+      "total": 456546100,
+      "bof": true,
+      "event": "2025-05-07-bofAmount-6"
+    }
+  ],
+  "relabeled": [],
+  "sources": {},
+  "charter": {
+    "base": "https://charter2024.andoverct.info/#",
+    "title": "Andover Town Charter (2024)"
+  },
+  "snapshots": [
+    {
+      "at": "2025-01-09",
+      "title": "The Superintendent's recommendation",
+      "text": "The morning after: The Superintendent recommended a budget of $4,729,155."
+    },
+    {
+      "at": "2025-02-13",
+      "title": "Approved by the Board of Education",
+      "text": "The morning after: The Board of Education approved a budget of $4,729,155."
+    },
+    {
+      "at": "2025-04-03",
+      "title": "The Board of Finance's public hearing",
+      "text": "The morning after: The Board of Finance held its public hearing on the town budget, which includes the school budget."
+    },
+    {
+      "at": "2025-04-10",
+      "title": "Sent to referendum",
+      "text": "The morning after: The Annual Town Budget Meeting sent the budget to referendum with the school budget unchanged."
+    },
+    {
+      "at": "2025-05-08",
+      "title": "After the May 6 referendum",
+      "text": "The morning after: The Board of Finance voted 6 to 1 to set the school budget at $4,565,461, a reduction of $163,694."
+    },
+    {
+      "at": "2025-05-28",
+      "title": "Approved at referendum",
+      "text": "The morning after: At referendum, the school budget passed."
+    },
+    {
+      "at": "2025-06-12",
+      "title": "The final budget",
+      "text": "The morning after: The Board of Education approved the final budget of $4,565,670."
+    }
+  ]
+}

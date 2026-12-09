@@ -1,0 +1,12 @@
+{
+  "account|description|fy25_adopted|fy26_proposed": {
+    "account": 0,
+    "description": 1,
+    "amount": 3
+  },
+  "account|description|fy24_actual|fy25_adopted|fy26_approved": {
+    "account": 0,
+    "description": 1,
+    "amount": 4
+  }
+}

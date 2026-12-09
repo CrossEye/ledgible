@@ -1,0 +1,17 @@
+{
+  "account|description|fy25_adopted|fy26_adopted|fy27_proposed": {
+    "account": 0,
+    "description": 1,
+    "amount": 4
+  },
+  "account|description|fy25_adopted|fy26_adopted|fy27_approved": {
+    "account": 0,
+    "description": 1,
+    "amount": 4
+  },
+  "account|description|adopted|expended_ytd|encumbered|balance": {
+    "account": 0,
+    "description": 1,
+    "amount": 2
+  }
+}

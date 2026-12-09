@@ -1,0 +1,141 @@
+account,description,amount
+002-101-1000-0000,Teachers,1490000.00
+002-101-1200-0000,Special Ed. Teacher,188938.00
+002-101-2150-0008,Speech Teacher,54590.00
+002-101-2220-0000,Library Salary,56231.40
+002-101-2230-0000,Instructional Tech Salaries,95219.00
+002-102-1200-0000,Instruction Asst. SPED,113894.00
+002-103-1000-0000,Subst. Teacher Reg.,27500.00
+002-103-1200-0000,Subst. Teacher Spec. Educ.,2050.00
+002-106-1200-0000,Subst. IA Special Educ.,3840.00
+002-108-1000-0000,Coaching/Clubs,6150.00
+002-109-1200-0000,Summer School &Tutoring - Spec. Educ.,6160.00
+002-110-1200-0000,NonCertified Sped Admin Salaries,34640.00
+002-110-2130-0000,Nurse,72725.00
+002-110-2320-0000,NonCertified Superintendent Office Salar,34640.00
+002-110-2410-0000,NonCertified Admin Salaries,40704.00
+002-110-2610-0000,Custodial Salaries,148558.60
+002-111-2320-0000,Superintendent,90000.00
+002-111-2410-0000,Certified Admin Staff,132220.00
+002-111-2510-0000,Financial Services,80324.00
+002-130-2610-0000,Custodial Overtime,1000.00
+002-210-1000-0000,Group Life Ins.,13260.00
+002-220-1000-0000,FICA & Medicare,84613.60
+002-230-1000-0000,Pension,103891.00
+002-240-1000-0000,Retirement,15000.00
+002-260-1000-0000,Unemployment Compensation,2600.00
+002-280-1000-0000,Benefits,756529.00
+002-310-2310-0000,Board Clerk,1200.00
+002-320-1200-0000,Professional Ed Svcs - SpEd,52000.00
+002-320-2140-0000,Psychological Services,45000.00
+002-320-2160-0000,Occupational Services,48700.00
+002-320-2170-0000,Physical Therapy Services,27190.00
+002-320-2310-0000,Professional Svcs - Board,200.00
+002-330-2213-0000,Staff Training,3920.00
+002-330-2213-2623,Facilities Staff Training,600.00
+002-340-1200-0000,SpEd Other Professional Svcs,3000.00
+002-340-2130-0000,School Physician,1800.00
+002-340-2310-0000,Other Professional Svc - Board,12000.00
+002-340-2320-0000,Superintendent - Other Prof Svc,1000.00
+002-340-2410-0000,Other Prof Svc - Principal,1000.00
+002-340-2510-0000,Other Prof Svc - Fiscal,3400.00
+002-340-2570-0000,Professional Svcs - Personnel,3500.00
+002-340-2580-0000,Admin Technology Professional Services,12000.00
+002-340-3100-0000,Other Prof Svc - Lunch Program,5000.00
+002-350-1000-0004,Music technical services (repairs),600.00
+002-350-2570-0000,Technical Svc - Personnel,8700.00
+002-420-2610-2625,Facility Cleaning,4500.00
+002-420-2630-2624,Cleaning Svc - Grounds,1000.00
+002-430-2130-0000,Health Services Repair & Maintenance,100.00
+002-430-2610-0000,Repair & Maint - Building Operations,5600.00
+002-430-2610-2621,R & M Building Operations HVAC,17000.00
+002-430-2610-2622,Repair & Maint Equipment,1100.00
+002-430-2610-2623,Building Ops - Interior Maintenance,10000.00
+002-430-2610-2625,Facility Ops Cleaning,7200.00
+002-430-2620-2623,Facility Maintenance - Interior,12500.00
+002-430-2630-2622,Repair of outdoor equipment,2000.00
+002-430-2630-2624,Repair & Maintenance - Grounds,6000.00
+002-430-2660-0000,Repair & Maint - Security,2000.00
+002-430-2670-0000,Repair & Maint - Safety,8000.00
+002-430-2700-0000,Transportation repairs,500.00
+002-430-3100-2622,Lunch Prg - Equipment Maintenance,3000.00
+002-432-2230-0000,Instructional Technology Repair & Mainte,10000.00
+002-432-2580-0000,Admin Technology Repair & Maintenance,40000.00
+002-510-2700-0000,Transportation,87945.00
+002-510-2700-0009,SpEd transportation,36160.00
+002-530-2220-0000,Library software,750.00
+002-530-2230-0000,Instructional Technology licenses & fees,15000.00
+002-530-2410-0000,Admin Communication (postage & print),10000.00
+002-530-2580-0000,Admin Technology Licenses & fees,10075.00
+002-540-2320-0000,Advertising,500.00
+002-540-2570-0000,Advertising - Personnel Svcs,1500.00
+002-550-2230-0000,Inst. Related Tech - Printing,8100.00
+002-550-2410-0000,Printing/Binding,1500.00
+002-560-1000-0000,Magnet Schools,18000.00
+002-560-1200-0000,Outplacement/ Special Ed.,74350.00
+002-580-1200-0000,Staff Travel/Sped.,300.00
+002-580-2213-0000,Staff Training - mileage,140.00
+002-580-2320-0000,Superintendent - travel,350.00
+002-580-2410-0000,Admin Travel,200.00
+002-580-2490-0000,Travel-Student Activities,100.00
+002-580-2510-0000,Fiscal Services - Mileage,350.00
+002-580-2610-0000,Building Ops - travel,500.00
+002-610-1000-0000,Instructional Supplies,6300.00
+002-610-1000-0002,World Language supplies,200.00
+002-610-1000-0003,Phys Ed Supplies,300.00
+002-610-1000-0004,Music Supplies,300.00
+002-610-1000-0005,Art supplies,500.00
+002-610-1200-0000,Instructional Supplies-Sp.Ed.,3600.00
+002-610-2110-0000,Supplies - Social Work Svcs,200.00
+002-610-2130-0000,Health Supplies,650.00
+002-610-2140-0000,Supplies - Psychology,1500.00
+002-610-2150-0000,Speech supplies,250.00
+002-610-2160-0000,Occupation Therapy Supplies,250.00
+002-610-2213-0000,Supplies - Staff training,1500.00
+002-610-2220-0000,Library Supplies,200.00
+002-610-2230-0000,Technology Supplies,1000.00
+002-610-2240-0000,Testing Supplies,300.00
+002-610-2310-0000,BOE Supplies,850.00
+002-610-2410-0000,Office Supplies,2800.00
+002-610-2490-0026,Supplies - 6th grade activities,500.00
+002-610-2510-0000,Supplies - Fiscal Services,1000.00
+002-610-2570-0000,Supplies - Personnel Services,200.00
+002-610-2610-2621,Facilities HVAC,3000.00
+002-610-2610-2625,Facility cleaning supplies,8000.00
+002-610-2620-2623,Facility Supplies - Interior,5500.00
+002-610-2630-2624,Supplies - Grounds,1000.00
+002-610-2660-0000,Supplies - Security,1000.00
+002-610-2670-0000,Supplies - Safety,2000.00
+002-610-3100-0000,Food Service Supplies,500.00
+002-611-1000-0001,Supplies ELA,2100.00
+002-612-1000-0007,Supplies-Math,2050.00
+002-613-1000-0000,Supplies- Science,2750.00
+002-614-1000-0023,Supplies - Social Studies,1000.00
+002-622-2610-0000,Electricity,79766.00
+002-623-2610-0000,Propane,1200.00
+002-624-2610-0000,Heating Oil,103600.00
+002-626-2630-0000,Grounds,250.00
+002-629-2700-0000,Diesel,16246.00
+002-640-1000-0000,Text Books,500.00
+002-640-1000-0004,Music books & periodicals,150.00
+002-640-1200-0000,SpEd books & periodicals,200.00
+002-640-2220-0000,Library Books/Periodicals,700.00
+002-641-1000-0001,ELA Books,1050.00
+002-642-1000-0007,Books-Math,1200.00
+002-644-1000-0000,Social Studies Books,450.00
+002-650-1000-0000,Tech Supplies - Instructional,1000.00
+002-650-1000-0002,Technology-World Language,200.00
+002-650-1200-0000,Tech Supplies - Special Ed,9000.00
+002-650-2230-0000,Technology Plan-Small Equipment,2200.00
+002-650-2240-0000,Tech Supplies - Student Assessment,3200.00
+002-650-2580-0000,Admin Technology supplies,2200.00
+002-810-2130-0000,Dues - Health Services,150.00
+002-810-2220-0000,Library Dues/Fees,150.00
+002-810-2310-0000,BOE Dues/Fees,3200.00
+002-810-2320-0000,Superintendent Dues/Fees,2150.00
+002-810-2410-0000,Prinicipal Dues/Fees,750.00
+002-810-2490-0000,Fees - Student Activities,950.00
+002-810-2490-0004,Fees - Student Activities - Music,100.00
+002-810-2490-0005,Fees - Student Activities - Art,100.00
+002-810-2510-0000,Dues - Fiscal Services,800.00
+002-810-2610-0000,Fees - Building Operations,500.00

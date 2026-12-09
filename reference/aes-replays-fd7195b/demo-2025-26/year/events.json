@@ -1,0 +1,699 @@
+[
+  {
+    "id": "2025-01-02-upcoming-1",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-01-02",
+      "what": "boe",
+      "timing": "later",
+      "purpose": "to hear the Superintendent's recommended budget",
+      "documents": []
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-02T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "To be scheduled.",
+      "text": "Board of Education meeting to hear the Superintendent's recommended budget."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "recommended",
+    "update": "u1"
+  },
+  {
+    "id": "2025-01-02-upcoming-2",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-01-02",
+      "what": "boe",
+      "timing": "by",
+      "when": "2025-02-15",
+      "purpose": "to adopt its budget for the Board of Finance",
+      "documents": [
+        {
+          "title": "Town Charter, §802B",
+          "url": "https://charter2024.andoverct.info/#Section802B"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-02T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "By February 15.",
+      "text": "Board of Education meeting to adopt its budget for the Board of Finance."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "adopt",
+    "update": "u1"
+  },
+  {
+    "id": "2025-01-02-upcoming-3",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-01-02",
+      "what": "hearing",
+      "timing": "by",
+      "when": "2025-04-06",
+      "documents": [
+        {
+          "title": "Town Charter, §802E",
+          "url": "https://charter2024.andoverct.info/#Section802E"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-02T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "By April 6.",
+      "text": "Board of Finance public hearing on the town budget, which includes the school budget."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "hearing",
+    "update": "u1"
+  },
+  {
+    "id": "2025-01-02-upcoming-4",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-01-02",
+      "what": "annual",
+      "timing": "later",
+      "purpose": "in the second week of April",
+      "documents": [
+        {
+          "title": "Town Charter, §803A",
+          "url": "https://charter2024.andoverct.info/#Section803A"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-02T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "To be scheduled.",
+      "text": "Annual Town Budget Meeting in the second week of April."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "annual",
+    "update": "u1"
+  },
+  {
+    "id": "2025-01-02-upcoming-5",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-01-02",
+      "what": "referendum",
+      "timing": "on",
+      "when": "2025-05-06",
+      "ballot": "combined",
+      "documents": [
+        {
+          "title": "Town Charter, §803B",
+          "url": "https://charter2024.andoverct.info/#Section803B"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-02T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Tuesday, May 6.",
+      "text": "Budget referendum. The question: whether to approve the combined town and school budget. The polling place and hours will be given in the Town Clerk's legal notice."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "referendum",
+    "update": "u1"
+  },
+  {
+    "id": "2025-01-08-budgetVersion-6",
+    "type": "budgetVersion",
+    "answers": {
+      "date": "2025-01-08",
+      "kind": "recommended",
+      "expected": "4729155.20",
+      "documents": [
+        {
+          "title": "Board of Education Budget Prep 25/26 (draft)",
+          "url": "https://andoverelementaryct.org/images/boe/budgets/Account%20Description%201%201-combined.pdf"
+        },
+        {
+          "title": "Minutes, regular meeting of January 8, 2025",
+          "url": "https://andoverelementaryct.org/images/boe/Minutes/BOE_Minutes_1.8.25.pdf"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-01-08T08:00:00-04:00",
+    "banner": "On January 8, the Superintendent recommended a budget of $4,729,155. Details will be published soon.",
+    "timeline": {
+      "date": "2025-01-08",
+      "text": "The Superintendent recommended a budget of $4,729,155."
+    },
+    "warnings": [],
+    "status": "published",
+    "version": {
+      "file": "versions/2025-01-08-recommended.csv",
+      "stage": "recommended",
+      "total": 472915520
+    },
+    "corrections": [
+      {
+        "by": "Jodiann Tenney",
+        "at": "2025-01-10T08:00:00-04:00",
+        "before": {
+          "date": "2025-01-08",
+          "kind": "recommended",
+          "expected": "4729155.20",
+          "documents": []
+        }
+      }
+    ],
+    "update": "u2"
+  },
+  {
+    "id": "2025-02-07-upcoming-7",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-02-07",
+      "what": "boe",
+      "timing": "on",
+      "when": "2025-02-12",
+      "time": "7:00 p.m.",
+      "place": "School Library, and online",
+      "purpose": "to adopt its budget for the Board of Finance",
+      "documents": [
+        {
+          "title": "Town Charter, §802B",
+          "url": "https://charter2024.andoverct.info/#Section802B"
+        },
+        {
+          "title": "Agenda, regular meeting of February 12, 2025",
+          "url": "https://andoverelementaryct.org/images/boe/Agendas/BOE%20Agenda%202.12.25.pdf"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-02-07T08:00:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Wednesday, February 12, 7:00 p.m.",
+      "text": "Board of Education meeting to adopt its budget for the Board of Finance, School Library, and online."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "adopt",
+    "corrections": [
+      {
+        "by": "Jodiann Tenney",
+        "at": "2025-02-07T08:03:00-04:00",
+        "before": {
+          "date": "2025-02-07",
+          "what": "boe",
+          "timing": "on",
+          "when": "2025-02-12",
+          "time": "7:00 p.m.",
+          "place": "Shcool Library, and online",
+          "purpose": "to adopt its budget for the Board of Finance",
+          "documents": [
+            {
+              "title": "Town Charter, §802B",
+              "url": "https://charter2024.andoverct.info/#Section802B"
+            },
+            {
+              "title": "Agenda, regular meeting of February 12, 2025",
+              "url": "https://andoverelementaryct.org/images/boe/Agendas/BOE%20Agenda%202.12.25.pdf"
+            }
+          ]
+        }
+      }
+    ],
+    "update": "u4"
+  },
+  {
+    "id": "2025-02-12-budgetVersion-8",
+    "type": "budgetVersion",
+    "answers": {
+      "date": "2025-02-12",
+      "kind": "approved",
+      "expected": "4729155.20",
+      "documents": [
+        {
+          "title": "Minutes, regular meeting of February 12, 2025",
+          "url": "https://andoverelementaryct.org/images/boe/Minutes/BOE_Minutes_2.12.25.pdf"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-02-12T08:00:00-04:00",
+    "banner": "On February 12, the Board of Education approved a budget of $4,729,155. Details will be published soon.",
+    "timeline": {
+      "date": "2025-02-12",
+      "text": "The Board of Education approved a budget of $4,729,155."
+    },
+    "warnings": [],
+    "status": "published",
+    "version": {
+      "file": "versions/2025-02-12-approved.csv",
+      "stage": "approved",
+      "total": 472915520
+    },
+    "corrections": [
+      {
+        "by": "Jodiann Tenney",
+        "at": "2025-02-14T08:00:00-04:00",
+        "before": {
+          "date": "2025-02-12",
+          "kind": "approved",
+          "expected": "4729155.20",
+          "documents": []
+        }
+      }
+    ],
+    "update": "u5"
+  },
+  {
+    "id": "2025-03-19-upcoming-9",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-03-19",
+      "what": "hearing",
+      "timing": "on",
+      "when": "2025-04-02",
+      "time": "7:00 p.m.",
+      "place": "online (Zoom)",
+      "documents": [
+        {
+          "title": "Town Charter, §802E",
+          "url": "https://charter2024.andoverct.info/#Section802E"
+        },
+        {
+          "title": "Legal notice, Board of Finance public budget hearing, April 2, 2025",
+          "url": "https://www.andoverconnecticut.org/home/files/bof-legal-notice-4225"
+        }
+      ]
+    },
+    "by": "Valerie Bruneau",
+    "recordedAt": "2025-03-26T08:00:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Wednesday, April 2, 7:00 p.m.",
+      "text": "Board of Finance public hearing on the town budget, which includes the school budget, online (Zoom)."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "hearing",
+    "update": "u6"
+  },
+  {
+    "id": "2025-03-26-upcoming-10",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-03-26",
+      "what": "annual",
+      "timing": "on",
+      "when": "2025-04-09",
+      "time": "7:00 p.m.",
+      "place": "Andover Elementary School Gymnasium, 35 School Road",
+      "documents": [
+        {
+          "title": "Town Charter, §803A",
+          "url": "https://charter2024.andoverct.info/#Section803A"
+        },
+        {
+          "title": "Legal notice, Annual Budget Meeting, April 9, 2025",
+          "url": "https://www.andoverconnecticut.org/home/files/annual-budget-meeting"
+        }
+      ]
+    },
+    "by": "Valerie Bruneau",
+    "recordedAt": "2025-03-26T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Wednesday, April 9, 7:00 p.m.",
+      "text": "Annual Town Budget Meeting, Andover Elementary School Gymnasium, 35 School Road."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "annual",
+    "update": "u6"
+  },
+  {
+    "id": "2025-04-02-townMeeting-11",
+    "type": "townMeeting",
+    "answers": {
+      "date": "2025-04-02",
+      "kind": "hearing",
+      "documents": [
+        {
+          "title": "Legal notice, Board of Finance public budget hearing, April 2, 2025",
+          "url": "https://www.andoverconnecticut.org/home/files/bof-legal-notice-4225"
+        },
+        {
+          "title": "Board of Finance, minutes of the public hearing and special meeting of April 2, 2025",
+          "url": "https://www.andoverconnecticut.org/board-finance/minutes/board-finance-special-budget-workshop-minutes-1"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-04-17T08:00:00-04:00",
+    "banner": "On April 2, the Board of Finance held its public hearing on the budget. Details will be published soon.",
+    "timeline": {
+      "date": "2025-04-02",
+      "text": "The Board of Finance held its public hearing on the town budget, which includes the school budget."
+    },
+    "warnings": [],
+    "status": "published",
+    "update": "u7"
+  },
+  {
+    "id": "2025-04-09-townMeeting-12",
+    "type": "townMeeting",
+    "answers": {
+      "date": "2025-04-09",
+      "kind": "annual",
+      "outcome": "unchanged",
+      "documents": [
+        {
+          "title": "Legal notice, Annual Budget Meeting, April 9, 2025",
+          "url": "https://www.andoverconnecticut.org/home/files/annual-budget-meeting"
+        },
+        {
+          "title": "Video, Annual Budget Meeting, April 9, 2025 (the vote to send the budget to referendum, at 1:43:25)",
+          "url": "https://www.youtube.com/watch?v=8ELfuckRQQA&t=6205s"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-04-17T08:01:00-04:00",
+    "banner": "On April 9, the Annual Town Budget Meeting sent the budget to referendum. Details will be published soon.",
+    "timeline": {
+      "date": "2025-04-09",
+      "text": "The Annual Town Budget Meeting sent the budget to referendum with the school budget unchanged."
+    },
+    "warnings": [],
+    "status": "published",
+    "update": "u7"
+  },
+  {
+    "id": "2025-04-17-upcoming-13",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-04-17",
+      "what": "referendum",
+      "timing": "on",
+      "when": "2025-05-06",
+      "time": "6:00 a.m. to 8:00 p.m.",
+      "ballot": "combined",
+      "documents": [
+        {
+          "title": "Town Charter, §803B",
+          "url": "https://charter2024.andoverct.info/#Section803B"
+        },
+        {
+          "title": "Legal notice, budget referendum, May 6, 2025",
+          "url": "https://www.andoverconnecticut.org/finance-department/files/legal-notice-budget-referendum"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-04-17T08:02:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Tuesday, May 6, 6:00 a.m. to 8:00 p.m.",
+      "text": "Budget referendum. The question: whether to approve the combined town and school budget. The polling place will be given in the Town Clerk's legal notice."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "referendum",
+    "update": "u7"
+  },
+  {
+    "id": "2025-05-06-referendum-14",
+    "type": "referendum",
+    "answers": {
+      "date": "2025-05-06",
+      "ballot": "combined",
+      "passed": "no",
+      "documents": [
+        {
+          "title": "Legal notice, budget referendum, May 6, 2025",
+          "url": "https://www.andoverconnecticut.org/finance-department/files/legal-notice-budget-referendum"
+        }
+      ]
+    },
+    "by": "Shannon Louden",
+    "recordedAt": "2025-05-06T08:00:00-04:00",
+    "banner": "At the May 6 referendum, the combined town and school budget failed. Next steps will be published soon.",
+    "timeline": {
+      "date": "2025-05-06",
+      "text": "At referendum, the combined town and school budget failed.",
+      "voteLabel": "Combined budget"
+    },
+    "warnings": [],
+    "status": "published",
+    "update": "u8"
+  },
+  {
+    "id": "2025-05-07-bofAmount-15",
+    "type": "bofAmount",
+    "answers": {
+      "date": "2025-05-07",
+      "amount": "4565461",
+      "yes": "5",
+      "no": "1",
+      "documents": []
+    },
+    "by": "Valerie Bruneau",
+    "recordedAt": "2025-05-07T08:00:00-04:00",
+    "banner": "On May 7, the Board of Finance set the school budget at $4,565,461. Next steps will be published soon.",
+    "timeline": {
+      "date": "2025-05-07",
+      "text": "The Board of Finance voted 5 to 1 to set the school budget at $4,565,461, a reduction of $163,694."
+    },
+    "warnings": [],
+    "status": "published",
+    "step": "bof-2025-05-07",
+    "update": "u8"
+  },
+  {
+    "id": "2025-05-07-upcoming-16",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-05-07",
+      "what": "annual",
+      "timing": "on",
+      "when": "2025-05-13",
+      "time": "7:00 p.m.",
+      "place": "Andover Elementary School Gymnasium, 35 School Road",
+      "documents": [
+        {
+          "title": "Town Charter, §803D",
+          "url": "https://charter2024.andoverct.info/#Section803D"
+        },
+        {
+          "title": "Legal notice, Annual Budget Meeting, May 13, 2025",
+          "url": "https://www.andoverconnecticut.org/finance-department/files/notice-town-budget-meeting-51325"
+        }
+      ]
+    },
+    "by": "Valerie Bruneau",
+    "recordedAt": "2025-05-07T08:01:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Tuesday, May 13, 7:00 p.m.",
+      "text": "Annual Town Budget Meeting, Andover Elementary School Gymnasium, 35 School Road."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "discussion",
+    "update": "u8"
+  },
+  {
+    "id": "2025-05-07-upcoming-17",
+    "type": "upcoming",
+    "answers": {
+      "date": "2025-05-07",
+      "what": "referendum",
+      "timing": "on",
+      "when": "2025-05-27",
+      "time": "6:00 a.m. to 8:00 p.m.",
+      "ballot": "school",
+      "documents": [
+        {
+          "title": "Town Charter, §803D",
+          "url": "https://charter2024.andoverct.info/#Section803D"
+        },
+        {
+          "title": "Legal notice, budget referendum, May 27, 2025",
+          "url": "https://www.andoverconnecticut.org/finance-department/files/legal-notice-budget-referendum-52725"
+        }
+      ]
+    },
+    "by": "Valerie Bruneau",
+    "recordedAt": "2025-05-07T08:02:00-04:00",
+    "banner": null,
+    "timeline": null,
+    "listing": {
+      "head": "Tuesday, May 27, 6:00 a.m. to 8:00 p.m.",
+      "text": "Budget referendum. The question: whether to approve the school budget. The polling place will be given in the Town Clerk's legal notice."
+    },
+    "warnings": [],
+    "status": "published",
+    "plan": "referendum2",
+    "update": "u8"
+  },
+  {
+    "id": "2025-05-07-bofAmount-18",
+    "type": "bofAmount",
+    "answers": {
+      "date": "2025-05-07",
+      "amount": "4565461",
+      "yes": "6",
+      "no": "1",
+      "documents": [
+        {
+          "title": "Board of Finance, minutes of the special budget workshop of May 7, 2025",
+          "url": "https://www.andoverconnecticut.org/board-finance/minutes/board-finance-special-budget-workshop-minutes-2"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-05-12T08:00:00-04:00",
+    "banner": "On May 7, the Board of Finance set the school budget at $4,565,461. Next steps will be published soon.",
+    "timeline": {
+      "date": "2025-05-07",
+      "text": "The Board of Finance voted 6 to 1 to set the school budget at $4,565,461, a reduction of $163,694."
+    },
+    "warnings": [],
+    "status": "published",
+    "replaces": "2025-05-07-bofAmount-15",
+    "step": "bof-2025-05-07",
+    "update": "u9"
+  },
+  {
+    "id": "2025-05-27-referendum-19",
+    "type": "referendum",
+    "answers": {
+      "date": "2025-05-27",
+      "ballot": "school",
+      "passed": "yes",
+      "yes": "337",
+      "no": "272",
+      "high": "285",
+      "low": "133",
+      "right": "144",
+      "voters": "609",
+      "documents": [
+        {
+          "title": "Results of the May 27, 2025 referendum",
+          "url": "https://www.andoverconnecticut.org/finance-department/files/results-may-27-referendum"
+        }
+      ]
+    },
+    "by": "Shannon Louden",
+    "recordedAt": "2025-05-27T08:00:00-04:00",
+    "banner": "Voters approved the school budget at the May 27 referendum, 337 to 272. Details will be published soon.",
+    "timeline": {
+      "date": "2025-05-27",
+      "text": "At referendum, the school budget passed.",
+      "vote": {
+        "yes": 337,
+        "no": 272
+      },
+      "voteLabel": "School budget",
+      "advisory": {
+        "high": 285,
+        "low": 133,
+        "right": 144
+      }
+    },
+    "warnings": [],
+    "status": "published",
+    "corrections": [
+      {
+        "by": "Jodiann Tenney",
+        "at": "2025-05-28T08:00:00-04:00",
+        "before": {
+          "date": "2025-05-27",
+          "ballot": "school",
+          "passed": "yes",
+          "yes": "337",
+          "no": "272",
+          "high": "285",
+          "low": "133",
+          "right": "144",
+          "voters": "609",
+          "documents": []
+        }
+      }
+    ],
+    "update": "u10"
+  },
+  {
+    "id": "2025-06-11-budgetVersion-20",
+    "type": "budgetVersion",
+    "answers": {
+      "date": "2025-06-11",
+      "kind": "final",
+      "expected": "4565669.60",
+      "explanation": "The budget approved at referendum on May 27 was $163,485.60 less than the Board's request. On June 11 the Board of Education approved reductions in four accounts: teachers' salaries, library salary, transportation and the lunch program. If the need for these funds arises during the year, the Board may consider using its 2% non-lapsing account.",
+      "documents": [
+        {
+          "title": "Board of Education Approved Budget 25/26, June 11, 2025",
+          "url": "https://andoverelementaryct.org/images/boe/budgets/FY26_BOE_Approved_Budget_06112025.pdf"
+        },
+        {
+          "title": "Minutes, regular meeting of June 11, 2025",
+          "url": "https://andoverelementaryct.org/images/boe/Minutes/BOE_Minutes_Final_6.11.25.pdf"
+        }
+      ]
+    },
+    "by": "Jodiann Tenney",
+    "recordedAt": "2025-06-11T08:00:00-04:00",
+    "banner": "On June 11, the Board of Education approved the final budget of $4,565,670. Details will be published soon.",
+    "timeline": {
+      "date": "2025-06-11",
+      "text": "The Board of Education approved the final budget of $4,565,670."
+    },
+    "warnings": [
+      "This adds up to $4,565,670, but the Board of Finance set the school budget at $4,565,461 (a difference of $209)."
+    ],
+    "status": "published",
+    "version": {
+      "file": "versions/2025-06-11-final.csv",
+      "stage": "final",
+      "total": 456566960
+    },
+    "corrections": [
+      {
+        "by": "Jodiann Tenney",
+        "at": "2025-06-13T08:00:00-04:00",
+        "before": {
+          "date": "2025-06-11",
+          "kind": "final",
+          "expected": "4565669.60",
+          "explanation": "The budget approved at referendum on May 27 was $163,485.60 less than the Board's request. On June 11 the Board of Education approved reductions in four accounts: teachers' salaries, library salary, transportation and the lunch program. If the need for these funds arises during the year, the Board may consider using its 2% non-lapsing account.",
+          "documents": []
+        }
+      }
+    ],
+    "update": "u11"
+  }
+]

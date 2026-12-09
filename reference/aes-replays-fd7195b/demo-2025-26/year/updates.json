@@ -1,0 +1,155 @@
+[
+  {
+    "id": "u1",
+    "events": [
+      "2025-01-02-upcoming-1",
+      "2025-01-02-upcoming-2",
+      "2025-01-02-upcoming-3",
+      "2025-01-02-upcoming-4",
+      "2025-01-02-upcoming-5"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-01-02T08:02:00-04:00",
+    "note": "The year's calendar.",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-01-02T08:03:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u2",
+    "events": [
+      "2025-01-08-budgetVersion-6"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-01-10T08:01:00-04:00",
+    "note": "The Superintendent's recommendation, and what comes next.",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-01-10T08:02:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u3",
+    "events": [
+      "2025-02-07-upcoming-7"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-02-07T08:01:00-04:00",
+    "note": "The February 12 meeting.",
+    "status": "returned",
+    "returnedBy": "Valerie Bruneau",
+    "returnedAt": "2025-02-07T08:02:00-04:00",
+    "comment": "Typo in the place: \"Shcool\"."
+  },
+  {
+    "id": "u4",
+    "events": [
+      "2025-02-07-upcoming-7"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-02-07T08:04:00-04:00",
+    "note": "Typo fixed.",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-02-07T08:05:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u5",
+    "events": [
+      "2025-02-12-budgetVersion-8"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-02-14T08:01:00-04:00",
+    "note": "",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-02-14T08:02:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u6",
+    "events": [
+      "2025-03-19-upcoming-9",
+      "2025-03-26-upcoming-10"
+    ],
+    "preparedBy": "Valerie Bruneau",
+    "preparedAt": "2025-03-26T08:02:00-04:00",
+    "note": "Two legal notices.",
+    "status": "published",
+    "approvedBy": "Jodiann Tenney",
+    "approvedAt": "2025-03-26T08:03:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u7",
+    "events": [
+      "2025-04-02-townMeeting-11",
+      "2025-04-09-townMeeting-12",
+      "2025-04-17-upcoming-13"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-04-17T08:03:00-04:00",
+    "note": "",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-04-17T08:04:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u8",
+    "events": [
+      "2025-05-06-referendum-14",
+      "2025-05-07-bofAmount-15",
+      "2025-05-07-upcoming-16",
+      "2025-05-07-upcoming-17"
+    ],
+    "preparedBy": "Valerie Bruneau",
+    "preparedAt": "2025-05-07T08:03:00-04:00",
+    "note": "Jodiann is away this week.",
+    "status": "published",
+    "approvedBy": "Caitlin Greenhouse",
+    "approvedAt": "2025-05-07T08:04:00-04:00",
+    "emergency": true
+  },
+  {
+    "id": "u9",
+    "events": [
+      "2025-05-07-bofAmount-18"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-05-12T08:01:00-04:00",
+    "note": "Corrects the Board of Finance vote: 6 to 1, per the minutes.",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-05-12T08:02:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u10",
+    "events": [
+      "2025-05-27-referendum-19"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-05-28T08:01:00-04:00",
+    "note": "",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-05-28T08:02:00-04:00",
+    "emergency": false
+  },
+  {
+    "id": "u11",
+    "events": [
+      "2025-06-11-budgetVersion-20"
+    ],
+    "preparedBy": "Jodiann Tenney",
+    "preparedAt": "2025-06-13T08:01:00-04:00",
+    "note": "The final budget. The $208.60 difference from the Board of Finance's amount is in the school's own document.",
+    "status": "published",
+    "approvedBy": "Valerie Bruneau",
+    "approvedAt": "2025-06-13T08:02:00-04:00",
+    "emergency": false
+  }
+]
