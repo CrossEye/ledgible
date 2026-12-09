@@ -1,0 +1,92 @@
+// Read an instance folder: its configuration, data, pages, templates and
+// modules. The framework's own templates come first; an instance's file of
+// the same name replaces one.
+//
+//   <instance>/
+//     site.json              the body, its contacts, documents, texts
+//     ledgers.json           how each ledger's accounts are read (optional)
+//     categories.json        or categories.mjs
+//     data/                  year.json and the files it names; events.json
+//                            and banner.json from the console
+//     content/<set>/         pages (*.md); content/<set>-<variant>/ replaces
+//                            a variant's pages of the same name
+//     templates/layouts/     *.html
+//     templates/snippets/    *.html
+//     assets/                copied into every variant's folder
+//     lib/                   optional modules: calendar.mjs (planYear),
+//                            events.mjs (upcomingListing), directives.mjs
+//                            ({ directives, flags, vars })
+
+import { access, readdir, readFile } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { checkCategories } from '../categories.js'
+import { frontMatter } from '../page.js'
+import { assemble, parseCsv } from '../year.js'
+
+export const FRAMEWORK = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+
+const exists = (p) => access(p).then(() => true, () => false)
+const json = async (p, fallback) => {
+  if (fallback !== undefined && !(await exists(p))) return fallback
+  return JSON.parse(await readFile(p, 'utf8'))
+}
+const htmlFiles = async (dir) => {
+  const names = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith('.html'))
+  return Object.fromEntries(await Promise.all(names.map(async (f) => [basename(f, '.html'), await readFile(join(dir, f), 'utf8')])))
+}
+const module = async (p) => ((await exists(p)) ? import(pathToFileURL(p).href) : null)
+
+export const loadTemplates = async (instance) => {
+  const pick = async (kind) => ({ ...(await htmlFiles(join(FRAMEWORK, 'templates', kind))), ...(await htmlFiles(join(instance, 'templates', kind))) })
+  return { layouts: await pick('layouts'), snippets: await pick('snippets') }
+}
+
+export const loadCategoriesFile = async (instance) => {
+  const mjs = join(instance, 'categories.mjs')
+  if (await exists(mjs)) return checkCategories((await import(pathToFileURL(mjs).href)).default, mjs)
+  const file = join(instance, 'categories.json')
+  return checkCategories(await json(file), file)
+}
+
+// The year: year.json, the files its stages name, and the console's events.
+// A year names its ledger (year.ledger) or uses the first in ledgers.json.
+export const loadYear = async (dataDir, ledgers = {}) => {
+  const config = await json(join(dataDir, 'year.json'))
+  const ledger = ledgers[config.ledger ?? Object.keys(ledgers)[0]] ?? {}
+  const files = {}
+  for (const n of new Set(config.stages.map((s) => s.file))) files[n] = parseCsv(await readFile(join(dataDir, n), 'utf8'))
+  const events = await json(join(dataDir, 'events.json'), [])
+  const banner = await json(join(dataDir, 'banner.json'), null)
+  return { year: { ...assemble(config, files, ledger), events }, banner }
+}
+
+// A variant's pages: content/<set>/*.md, with content/<set>-<variant>/
+// files of the same name in their place.
+export const loadPages = async (instance, set, variant) => {
+  const dir = join(instance, 'content', set)
+  const over = variant === 'main' ? null : `${dir}-${variant}`
+  const overrides = over ? await readdir(over).catch(() => []) : []
+  const pages = []
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith('.md')).sort()) {
+    const { meta, body } = frontMatter(await readFile(join(overrides.includes(f) ? over : dir, f), 'utf8'))
+    pages.push({ slug: basename(f, '.md'), meta, body })
+  }
+  return pages
+}
+
+export const loadInstance = async (instance, { data } = {}) => {
+  const site = await json(join(instance, 'site.json'))
+  const ledgers = await json(join(instance, 'ledgers.json'), {})
+  const cats = await loadCategoriesFile(instance)
+  const { year, banner } = await loadYear(data ?? join(instance, 'data'), ledgers)
+  const lib = join(instance, 'lib')
+  const [calendar, events, directives] = await Promise.all(['calendar', 'events', 'directives'].map((n) => module(join(lib, `${n}.mjs`))))
+  return {
+    dir: instance,
+    site, ledgers, cats, year, banner,
+    templates: await loadTemplates(instance),
+    plugins: { planYear: calendar?.planYear, upcomingListing: events?.upcomingListing },
+    extra: { directives: directives?.directives, flags: directives?.flags, vars: directives?.vars },
+  }
+}

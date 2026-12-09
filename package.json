@@ -1,16 +1,25 @@
 {
   "name": "ledgible",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A config-driven framework for public budget sites: a static site with the year's full history, and a console to keep it current",
   "type": "module",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./node": "./src/node/build.js",
+    "./compare": "./tools/compare-sites.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
+  },
+  "bin": {
+    "ledgible-build": "src/node/build.js",
+    "ledgible-compare": "tools/compare-sites.mjs"
   }
 }

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{page.title}} | {{year.title}} | {{site.name}}</title>
+<link rel="stylesheet" href="{{root}}css/ledgible.css">
+<link rel="stylesheet" href="{{root}}css/theme.css">
+<script src="{{root}}js/tips.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{bars}}
+[[include header]]
+<nav class="budget-nav" aria-label="{{year.title}}">
+  <div class="wrap">
+    <a class="budget-home" href="{{home}}">{{year.title}}</a>
+    <ul>{{nav}}</ul>
+  </div>
+</nav>
+<main id="main" class="wrap">
+{{notice}}
+{{content}}
+</main>
+[[include footer]]
+</body>
+</html>

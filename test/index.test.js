@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { version } from '../src/index.js'
+import * as ledgible from '../src/index.js'
 
-test('the package loads', () => {
-  assert.match(version, /^\d+\.\d+\.\d+$/)
+test('the engine loads without the file system', () => {
+  assert.match(ledgible.version, /^\d+\.\d+\.\d+$/)
+  assert.equal(typeof ledgible.buildVariant, 'function')
+  assert.equal(typeof ledgible.renderBody, 'function')
 })

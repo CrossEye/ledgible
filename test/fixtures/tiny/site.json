@@ -1,0 +1,4 @@
+{
+  "name": "Tiny Town",
+  "documents": { "groups": { "town": "tiny.example" } }
+}

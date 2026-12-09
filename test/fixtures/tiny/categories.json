@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "codes": { "dept": { "segment": 0 } },
+  "names": { "dept": { "100": "Roads", "200": "Library" } },
+  "variants": {
+    "main": {
+      "path": "/",
+      "lineItems": "category",
+      "categories": [
+        { "id": "roads", "name": "Roads", "detail": "dept", "match": [{ "dept": "100" }] },
+        { "id": "books", "name": "Library", "detail": "lines", "match": [{ "dept": "200" }] }
+      ]
+    }
+  }
+}

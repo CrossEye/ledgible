@@ -1,0 +1,95 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { barPath } from '../src/charts.js'
+import { codeReader, resolve } from '../src/categories.js'
+import { dollars, percent } from '../src/format.js'
+import { conditional, dated, frontMatter, registries, renderBody } from '../src/page.js'
+import { colorize } from '../src/tables.js'
+import { cleanHref, fill, html, relink } from '../src/template.js'
+import { accountTest, assemble, diff, parseCsv, viewYear } from '../src/year.js'
+
+test('colorize tags cells by column and skips spanning rows', () => {
+  const h = '<tr><th>a</th><td class="num">1</td><td>2</td></tr><tr class="group"><th colspan="3">g</th></tr>'
+  assert.equal(colorize(h, [null, 'k-prior', 'k-change']),
+    '<tr><th>a</th><td class="k-prior num">1</td><td class="k-change">2</td></tr><tr class="group"><th colspan="3">g</th></tr>')
+})
+
+test('money and percent formats', () => {
+  assert.equal(dollars(483939000), '$4,839,390')
+  assert.equal(dollars(-22426100), '−$224,261')
+  assert.equal(percent(456365960, 483939000), '+6.0%')
+})
+
+test('bars are square at the baseline and rounded at the data end', () => {
+  assert.equal(barPath(10, 0, 100), 'M10,0h96a4,4 0 0 1 4,4v12a4,4 0 0 1 -4,4h-96z')
+  assert.equal(barPath(10, 0, 0), '')
+})
+
+test('dated blocks show text only in their date range', () => {
+  const body = 'a\n[[from 2026-05-07]]\nB\n[[end]]\n[[until 2026-05-07]]\nC\n[[end]]\n[[between 2026-02-12 2026-06-17]]\nD\n[[end]]\nz'
+  assert.equal(dated(body, '2026-01-27'), 'a\nC\nz')
+  assert.equal(dated(body, '2026-05-07'), 'a\nB\nD\nz')
+  assert.equal(dated(body, '9999-12-31'), 'a\nB\nz')
+})
+
+test('flag blocks follow their flag, and an unknown flag stops the build', () => {
+  const body = '[[when x]]\nyes\n[[end]]\n[[unless x]]\nno\n[[end]]\n'
+  assert.equal(conditional(body, { x: true }), 'yes\n')
+  assert.equal(conditional(body, { x: false }), 'no\n')
+  assert.throws(() => conditional('[[when y]]\n!\n[[end]]\n', { x: true }), /unknown flag y/)
+})
+
+test('front matter', () => {
+  assert.deepEqual(frontMatter('---\ntitle: "A: b"\norder: 2\n---\nbody'), { meta: { title: 'A: b', order: '2' }, body: 'body' })
+})
+
+test('a ledger decides which rows are accounts', () => {
+  const rows = parseCsv('account,description,x\n100-01,A,1.50\nTOTAL,Total,1.50\n"200-01","B, c",2\n')
+  assert.deepEqual(rows[2], { account: '200-01', description: 'B, c', x: '2' })
+  const y = assemble({ stages: [{ id: 's', file: 'f', column: 'x' }] }, { f: rows }, { account: '^\\d{3}-\\d{2}$' })
+  assert.deepEqual(y.stages[0].amounts, { '100-01': 150, '200-01': 200 })
+  assert.equal(accountTest()('TOTAL'), true)
+})
+
+test('diff and viewYear', () => {
+  assert.deepEqual(diff({ a: 1, b: 2 }, { a: 1, b: 3, c: 4 }), [{ account: 'b', from: 2, to: 3, change: 1 }, { account: 'c', from: 0, to: 4, change: 4 }])
+  const y = { stages: [{ id: 'h', history: true, amounts: { a: 1 } }, { id: 'v', date: '2027-03-01', amounts: { a: 2, b: 1 } }], sources: { s: { date: '2027-03-01' } } }
+  assert.deepEqual(viewYear(y, '2027-03-01').stages.map((s) => s.id), ['h'])
+  assert.deepEqual(viewYear(y, '2027-03-02').accounts, ['a', 'b'])
+})
+
+test('code readers', () => {
+  assert.deepEqual(codeReader({ o: { segment: 1 }, f: { start: 0, end: 3 } })('002-101-1000'), { o: '101', f: '002' })
+  assert.deepEqual(codeReader({ pattern: '^(?<f>\\d+)-(?<o>\\d+)' })('7-8'), { f: '7', o: '8' })
+})
+
+test('an account in no category stops the build', () => {
+  const cats = { format: 1, codes: { d: { segment: 0 } }, variants: { main: { categories: [{ id: 'a', name: 'A', match: [{ d: '1' }] }] } } }
+  assert.equal(resolve(cats, 'main', ['1-x']).categories[0].accounts[0], '1-x')
+  assert.throws(() => resolve(cats, 'main', ['2-x']), /2-x is in no category/)
+})
+
+test('templates escape values, insert html as it is, and include snippets', () => {
+  const vars = { a: { b: 'x & y' }, h: html('<b>bold</b>') }
+  assert.equal(fill('{{a.b}} {{h}} [[include s]]', vars, { s: '<i>{{a.b}}</i>' }), 'x &amp; y <b>bold</b> <i>x &amp; y</i>')
+  assert.equal(fill('[{{nope?}}]', {}), '[]')
+  assert.throws(() => fill('{{nope}}', {}), /no value for \{\{nope\}\}/)
+  assert.throws(() => fill('[[include s]]', {}, { s: '[[include s]]' }), /includes itself/)
+})
+
+test('page links become clean relative URLs', () => {
+  assert.equal(cleanHref('process.html'), 'process/')
+  assert.equal(cleanHref('index.html#snapshots'), '#snapshots')
+  assert.equal(cleanHref('2026-01-27/index.html'), '2026-01-27/')
+  assert.equal(cleanHref('budget-2026-27.csv'), 'budget-2026-27.csv')
+  const page = '<a href="process.html">p</a> <a href="https://x.org/a.html">x</a> <a href="#top">t</a> <img src="img/a.png"> <a href="index.html">h</a>'
+  assert.equal(relink(page, '../'), '<a href="../process/">p</a> <a href="https://x.org/a.html">x</a> <a href="#top">t</a> <img src="../img/a.png"> <a href="../">h</a>')
+  assert.equal(relink('<a href="index.html">h</a>', ''), '<a href="./">h</a>')
+})
+
+test('an instance can add directives; an unknown one stops the build', () => {
+  const reg = registries({ directives: { hello: (ctx, who) => `<p>hello ${who}</p>` } })
+  const ctx = {}
+  assert.equal(renderBody('[[hello world]]\n', ctx, '9999-12-31', reg).trim(), '<p>hello world</p>')
+  assert.throws(() => renderBody('[[nope]]\n', ctx, '9999-12-31', reg), /unknown directive nope/)
+})

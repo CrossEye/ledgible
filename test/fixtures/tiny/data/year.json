@@ -1,0 +1,16 @@
+{
+  "year": "2027-28",
+  "title": "2027–28 Budget",
+  "stages": [
+    { "id": "fy27", "short": "2026–27 adopted", "period": "2026–27", "label": "2026–27 adopted budget", "file": "budget.csv", "column": "last", "history": true, "baseline": true },
+    { "id": "proposed", "date": "2027-03-01", "short": "Proposed, Mar. 1", "label": "Proposed budget", "file": "budget.csv", "column": "proposed", "source": "p1" },
+    { "id": "adopted", "date": "2027-05-04", "short": "Adopted, May 4", "label": "Adopted budget", "file": "budget.csv", "column": "adopted", "source": "a1" }
+  ],
+  "sources": {
+    "p1": { "title": "Proposed budget", "url": "https://tiny.example/proposed.pdf", "date": "2027-03-01" },
+    "a1": { "title": "Adopted budget", "url": "https://tiny.example/adopted.pdf", "date": "2027-05-04" }
+  },
+  "snapshots": [
+    { "at": "2027-03-02", "title": "Proposed", "text": "The morning after the proposal." }
+  ]
+}
