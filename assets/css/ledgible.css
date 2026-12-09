@@ -313,3 +313,14 @@ ul.snapshots .s-text { font-size: var(--size-small); color: var(--muted); }
 .t-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); font-size: var(--size-small); color: var(--muted); }
 .table-notes { margin-top: var(--space-1); font-size: var(--size-small); color: var(--muted); }
 .table-notes summary { cursor: pointer; }
+
+/* ---------- the checks ledger ---------- */
+
+ul.checks { list-style: none; padding: 0; }
+ul.checks li { border-left: 4px solid var(--rule); padding: var(--space-1) var(--space-3); margin-bottom: var(--space-3); }
+ul.checks.discrepancy li { border-left-color: var(--k-year-mark); }
+ul.checks.unresolved li { border-left-color: var(--k-change-mark); }
+ul.checks.reconciled li, ul.checks.resolved li { border-left-color: var(--k-prior-mark); }
+ul.checks p { margin: 0 0 var(--space-1); }
+.c-claim { color: var(--ink); }
+.c-computed, .c-src { font-size: var(--size-small); color: var(--muted); }

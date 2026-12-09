@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "id": "total", "claim": "The departments add to the adopted total.", "computed": "1,600 + 325 = 1,925.", "outcome": "Reconciled.", "status": "reconciled", "sources": ["table:book#by-department", "source:a1"] },
+    { "id": "late", "date": "2027-05-20", "claim": "A later question.", "outcome": "Open.", "status": "unresolved", "sources": [] }
+  ]
+}

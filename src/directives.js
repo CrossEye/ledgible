@@ -19,6 +19,7 @@
 // defaults to its `short` label.
 
 import { codeName, resolve } from './categories.js'
+import { checksDirective, knownChecks } from './checks.js'
 import { derivedDirective } from './derived.js'
 import { amountsAt, DEFAULT, stepTotal, voteStatus } from './components.js'
 import { hbars } from './charts.js'
@@ -461,13 +462,14 @@ export const figure = (c, kind, ref) => {
 
 // ---------- the registries ----------
 
-export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes, derived: derivedDirective }
+export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes, derived: derivedDirective, checks: checksDirective }
 
 export const FLAGS = {
   'has-budget': (c) => !!c.full,
   'has-upcoming': (c) => upcomingItems(c).length > 0,
   'has-other-sources': (c) => sourceList(c, 'other').length > 0,
   'has-snapshots': (c) => c.y.at === NOW && c.snapshots.length > 0,
+  'has-checks': (c) => knownChecks(c.y).length > 0,
 }
 
 // Text substitutions in page bodies: {{year}} and {{baseyear}}.

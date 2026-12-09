@@ -83,3 +83,17 @@ test('a derived figure on a page, once its inputs are known', async () => {
     assert.doesNotMatch(await readFile(join(out, '2027-03-02', 'index.html'), 'utf8'), /mill rate/)
   } finally { await rm(out, { recursive: true, force: true }) }
 })
+
+test('the checks ledger: by status, public sources only, dated checks from their date', async () => {
+  const out = await built()
+  try {
+    const page = await readFile(join(out, 'changes', 'index.html'), 'utf8')
+    assert.match(page, /<h3>Checked and in agreement<\/h3>/)
+    assert.match(page, /<p class="c-src">Adopted budget by department &middot; <a href="https:\/\/tiny.example\/adopted.pdf">Adopted budget<\/a><\/p>/)
+    assert.match(page, /<h3>Open questions<\/h3>/)
+    assert.doesNotMatch(await readFile(join(out, '2027-03-02', 'changes', 'index.html'), 'utf8'), /Checked and in agreement/)
+  } finally { await rm(out, { recursive: true, force: true }) }
+  const { checkLedger } = await import('../src/checks.js')
+  assert.throws(() => checkLedger({ checks: [{ id: 'x', claim: 'c', outcome: 'o', status: 'reconciled', sources: ['private/mail/x.pdf'] }] }),
+    /source "private\/mail\/x.pdf" is not a table, a source of the year, or a link/)
+})

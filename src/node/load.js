@@ -10,7 +10,8 @@
 //     categories.json        or categories.mjs
 //     data/                  year.json and the files it names; events.json
 //                            and banner.json from the console; tables/
-//                            <set>.json, transcribed tables (tables.js)
+//                            <set>.json, transcribed tables (tables.js);
+//                            checks.json, the checks ledger (checks.js)
 //     content/<set>/         pages (*.md); content/<set>-<variant>/ replaces
 //                            a variant's pages of the same name
 //     templates/layouts/     *.html
@@ -26,6 +27,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { planYear } from '../calendar.js'
 import { componentList } from '../components.js'
 import { checkCategories } from '../categories.js'
+import { checkLedger } from '../checks.js'
 import { types } from '../events.js'
 import { frontMatter } from '../page.js'
 import { checkTableSet } from '../tables.js'
@@ -65,7 +67,8 @@ export const loadYear = async (dataDir, ledgers = {}) => {
   for (const n of new Set(config.stages.map((s) => s.file))) files[n] = parseCsv(await readFile(join(dataDir, n), 'utf8'))
   const events = await json(join(dataDir, 'events.json'), [])
   const banner = await json(join(dataDir, 'banner.json'), null)
-  return { year: { ...assemble(config, files, ledger), events, tables: await loadTables(join(dataDir, 'tables')) }, banner }
+  const checks = checkLedger(await json(join(dataDir, 'checks.json'), { checks: [] }), join(dataDir, 'checks.json'))
+  return { year: { ...assemble(config, files, ledger), events, tables: await loadTables(join(dataDir, 'tables')), checks }, banner }
 }
 
 // The year's transcribed tables, by set: { set: [table, ...] }, checked.
