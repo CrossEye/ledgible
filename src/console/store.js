@@ -103,10 +103,10 @@ export const store = (files, instance) => {
     const { all: every } = await steps(except)
     const all = answers.date ? every.filter((s) => s.date <= answers.date) : every
     const last = all.at(-1)
-    const lastAmount = [...all].reverse().find((s) => s.setBy)
+    const lastAmount = [...all].reverse().find((s) => s.setBy && s.total != null)
     const parts = last && instance.components ? amountsAt(all, instance.components, last, ledger.id) : {}
     const ctx = {
-      previousAmount: last ? Math.round((last.amounts ? total(last.amounts) : last.total) / 100) : null,
+      previousAmount: last ? Math.round((last.amounts ? total(last.amounts) : last.total ?? total(last.components ?? {})) / 100) : null,
       previousParts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v / 100)])),
       amount: lastAmount ? Math.round(lastAmount.total / 100) : null,
     }
@@ -161,7 +161,8 @@ export const store = (files, instance) => {
     const y = await yearConfig()
     const st = t.step(answers)
     const id = saveId(y.summarySteps ?? [], st.id, eventId)
-    const step = { id, date: answers.date, short: st.short, label: st.label, total: Math.round(Number(answers.amount) * 100), ...(st.component ? { component: st.component } : {}), setBy: t.id, event: eventId }
+    const figures = st.components ? { components: st.components } : { total: Math.round(Number(answers.amount) * 100), ...(st.component ? { component: st.component } : {}) }
+    const step = { id, date: answers.date, short: st.short, label: st.label, ...figures, setBy: t.id, event: eventId }
     y.summarySteps = [...(y.summarySteps ?? []).filter((s) => s.id !== id), step]
     await writeJson('year.json', y)
     return id
@@ -193,7 +194,7 @@ export const store = (files, instance) => {
   const saveFigures = async (t, answers, upload, eventId) => ({
     ...(t.upload === 'table' ? { table: await saveTable(answers, upload, eventId) } : {}),
     ...(t.upload && t.upload !== 'table' ? { version: await saveVersion(t, answers, upload, eventId) } : {}),
-    ...(t.kind === 'amount' ? { step: await saveAmount(t, answers, eventId) } : {}),
+    ...(t.kind === 'amount' || t.kind === 'amounts' ? { step: await saveAmount(t, answers, eventId) } : {}),
   })
 
   // plan: the key of the year-calendar item an announcement is about.

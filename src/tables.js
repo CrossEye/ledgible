@@ -45,6 +45,9 @@ ${rows}
 //              { "label": "Total", "type": "total", "fy27": 34539588 }],
 //     "notes": ["..."], "checked": ["..."] }
 //
+// A table that grows over the year dates its rows and columns: a row or
+// column with a "date" shows from the morning after it (year.js tableAt).
+//
 // Column kinds: actual, current, proposed, change, percent, count (or none
 // for text). Row types: item (default), group (a heading), subtotal,
 // total. Numbers are plain: dollars as numbers, percents as 4.28, blanks

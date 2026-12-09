@@ -60,8 +60,11 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
   const views = [{ at: NOW, dir: '' }, ...snapshots.map((snap) => ({ at: snap.at, dir: `${snap.at}/`, snap }))]
   for (const { at, dir, snap } of views) {
     const y = viewYear(all, at)
+    // A page with "from: D" (or "until: D") in its front matter exists only
+    // from that morning (or before it): not in earlier views, nor their nav.
+    const present = sorted.filter((p) => (!p.meta.from || at >= p.meta.from) && (!p.meta.until || at < p.meta.until))
     const ctx = context(y, { site, snapshots, today, cats, variant, plugins, downloads, ...(components ? { components } : {}) })
-    for (const page of sorted) {
+    for (const page of present) {
       const up = page.path ? '../' : ''
       const root = up + (snap ? '../' : '')
       const here = (p) => up + p || './'
@@ -77,7 +80,7 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
         snap: snap ? { date: longDate(snap.at), note: snap.note ? ` ${snap.note}` : '' } : null,
       }
       const content = relink(renderBody(page.body, ctx, at, reg), up)
-      const nav = sorted.map((p) => `<li><a href="${here(p.path)}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${esc(p.nav)}</a></li>`).join('')
+      const nav = present.map((p) => `<li><a href="${here(p.path)}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${esc(p.nav)}</a></li>`).join('')
       const bars = [
         vc.banner ? fill(snippets['variant-bar'], { ...vars, banner: html(vc.banner.replace(/\{\{main\}\}/g, main)) }, snippets) : '',
         snap ? fill(snippets['snapshot-bar'], vars, snippets) : '',

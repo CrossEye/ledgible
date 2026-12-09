@@ -110,3 +110,14 @@ test('table checks: shape problems stop the build; sums are findings', async () 
   assert.deepEqual(parseArgs('book#x title="Two words" cols=a,b'), ['book#x', { title: 'Two words', cols: 'a,b' }])
   assert.deepEqual(parseArgs('approved final'), ['approved', 'final'])
 })
+
+test('a growing table shows rows and columns from their dates', async () => {
+  const { viewYear } = await import('../src/year.js')
+  const t = { id: 'g', title: 'G', date: '2026-01-26', columns: [{ key: 'label', title: 'L' }, { key: 'jan', title: 'Jan', kind: 'proposed' }, { key: 'mar', title: 'Mar', kind: 'proposed', date: '2026-03-16' }],
+    rows: [{ label: 'Proposed', jan: 1 }, { label: 'Revised', jan: 2, date: '2026-05-12' }] }
+  const at = (d) => viewYear({ stages: [], tables: { s: [t] } }, d).tables.s[0]
+  assert.equal(at('2026-01-26'), undefined)
+  assert.deepEqual(at('2026-01-27').columns.map((c) => c.key), ['label', 'jan'])
+  assert.deepEqual(at('2026-03-17').columns.map((c) => c.key), ['label', 'jan', 'mar'])
+  assert.deepEqual(at('2026-05-13').rows.map((r) => r.label), ['Proposed', 'Revised'])
+})

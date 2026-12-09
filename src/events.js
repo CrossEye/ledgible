@@ -8,6 +8,8 @@
 // The library has five kinds of type:
 //   version        a full version of a ledger, from a spreadsheet
 //   amount         a body sets a total (a total-only step)
+//   amounts        a body sets every part's amount at once (a step with
+//                  amounts by component)
 //   referendum     a vote's result
 //   meeting        a hearing or town meeting: a step, no new figures
 //   announcement   a meeting or vote that is coming
@@ -370,7 +372,44 @@ const tableKind = (w, docs) => ({
   timeline: () => null,
 })
 
-const KINDS = { referendum, version, amount, meeting, announcement, document, table: tableKind }
+// amounts: { label, parts: { id: { option, phrase, component } }, kinds:
+// { id: { option, short, label, banner, timeline } } }. Every part's amount
+// at once, as one step named by its kind and date ("adopted-2026-04-06");
+// a step may be given its own name (the "label" answer). Templates have
+// {date}, {total} and {parts} ("operating $33,161,483 and capital
+// $500,000"). A part higher than before is a warning, not a problem.
+const amounts = (w, docs) => {
+  const ids = Object.keys(w.parts)
+  const comp = (p) => w.parts[p].component ?? p
+  const list = (items) => (items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
+  const vars = (a) => ({
+    date: monthDay(a.date),
+    total: money(ids.reduce((s, p) => s + Number(a[`amount_${p}`] ?? 0), 0)),
+    parts: list(ids.map((p) => `${w.parts[p].phrase} ${money(a[`amount_${p}`])}`)),
+  })
+  return {
+    kind: 'amounts',
+    questions: [
+      { id: 'date', label: label(w, 'date', 'Date of the meeting'), kind: 'date' },
+      { id: 'kind', label: label(w, 'kind', 'What is this step?'), kind: 'choice', options: options(w.kinds) },
+      { id: 'label', label: label(w, 'label', 'Its name on the site, if not the usual one'), kind: 'text', optional: true },
+      ...ids.map((p) => ({ id: `amount_${p}`, label: `${w.parts[p].option}: amount`, kind: 'money' })),
+      docs,
+    ],
+    check: () => [],
+    warn: (a, ctx = {}) => ids.filter((p) => ctx.previousParts?.[comp(p)] && Number(a[`amount_${p}`]) > ctx.previousParts[comp(p)])
+      .map((p) => `${w.parts[p].option} is more than before (${money(ctx.previousParts[comp(p)])}). Is that right?`),
+    banner: (a) => say(w.kinds[a.kind].banner, vars(a)),
+    timeline: (a) => ({ date: a.date, text: say(w.kinds[a.kind].timeline, vars(a)) }),
+    step: (a) => {
+      const k = w.kinds[a.kind]
+      return { id: `${a.kind}-${a.date}`, short: `${k.short}, ${apDate(a.date)}`, label: blank(a.label) ? k.label : a.label.trim(),
+        components: Object.fromEntries(ids.map((p) => [comp(p), Math.round(Number(a[`amount_${p}`]) * 100)])) }
+    },
+  }
+}
+
+const KINDS = { referendum, version, amount, amounts, meeting, announcement, document, table: tableKind }
 
 // ---------- an instance's types ----------
 

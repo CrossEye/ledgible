@@ -7,7 +7,7 @@
 //     ledgers.json           how each ledger's accounts are read (optional)
 //     components.json        what is voted on separately (optional)
 //     derived.json           derived figures (derived.js; optional)
-//     categories.json        or categories.mjs
+//     categories.json        or categories.mjs (optional without a ledger)
 //     data/                  year.json and the files it names; events.json
 //                            and banner.json from the console; tables/
 //                            <set>.json, transcribed tables (tables.js);
@@ -54,8 +54,9 @@ export const loadTemplates = async (instance) => {
 export const loadCategoriesFile = async (instance) => {
   const mjs = join(instance, 'categories.mjs')
   if (await exists(mjs)) return checkCategories((await import(pathToFileURL(mjs).href)).default, mjs)
+  // An instance with no account ledger (only totals and tables) needs none.
   const file = join(instance, 'categories.json')
-  return checkCategories(await json(file), file)
+  return checkCategories(await json(file, { format: 1, variants: { main: { path: '/', categories: [] } } }), file)
 }
 
 // The year: year.json, the files its stages name, and the console's events.

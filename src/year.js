@@ -151,6 +151,14 @@ export const tableDate = (y, t) => {
   return s.date
 }
 
+// A table as known on a date: a table that grows (a row for each stage, a
+// column for each levy sheet) dates its rows and columns ({ "date": ... });
+// only those seen so far are kept.
+export const tableAt = (t, seen) => {
+  if (!t.columns.some((c) => c.date) && !t.rows.some((r) => r.date)) return t
+  return { ...t, columns: t.columns.filter((c) => seen(c.date)), rows: t.rows.filter((r) => seen(r.date)) }
+}
+
 // The year as known on the morning of `at` (YYYY-MM-DD): stages, steps and
 // sources dated before that day. Without `at`, everything.
 export const NOW = '9999-12-31'
@@ -165,7 +173,7 @@ export const viewYear = (y, at = NOW) => {
     townSteps: (y.townSteps ?? []).filter((t) => seen(t.date)),
     events: (y.events ?? []).filter((e) => seen(e.answers.date)),
     sources: Object.fromEntries(Object.entries(y.sources ?? {}).filter(([, s]) => seen(s.date))),
-    tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => seen(tableDate(y, t)))])),
+    tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => seen(tableDate(y, t))).map((t) => tableAt(t, seen))])),
     accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts ?? {})))].sort(),
   }
 }
