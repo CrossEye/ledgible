@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "roles": { "clerk": "the Clerk", "member": "a member" },
+  "actions": { "record": { "roles": ["clerk"] }, "prepare": { "roles": ["clerk"] } },
+  "delegable": ["record", "prepare"],
+  "approval": { "default": { "role": "member", "count": 2 } }
+}

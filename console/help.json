@@ -1,0 +1,12 @@
+{
+  "who": ["Choose your own name. What you may do depends on it: recording steps, sending updates for approval, approving them. In the hosted version this will come from your sign-in.", "roles"],
+  "today": ["Demo only: the date the console treats as today. Set it to the date on the demo card. New steps default to it, steps and approvals are stamped with it, and the site shows what was coming as of that day.", "demo"],
+  "card:calendar": ["The meetings and votes the year will bring, from the rules that govern the budget. Set up the year once, then for each one: \"Add details\" when its date, time or place is set (it replaces the earlier announcement), and \"It happened: record it\" when it does, with the form filled in.", "calendar"],
+  "card:record": ["Record something that happened (a vote, a meeting, a new version of the budget) or announce one that is coming. Recording does not publish anything; it goes into the next update.", "record"],
+  "card:updates": ["Recorded steps wait here. They are sent for approval, approved, and the site is updated. You can edit a step (to fix it, or to add its minutes) until it is sent, and correct a published step with a replacement.", "updates"],
+  "card:banner": ["A one-sentence notice at the top of every page, posted right away without approval. The next approved update removes it.", "banner"],
+  "published": ["Everything now on the site. If one of these is wrong, correct it here: the correction is approved like any other step and then takes its place.", "correct"],
+  "upload": ["Choose the spreadsheet exported from the budget system (Excel or CSV). Check the three columns it found; the console remembers them for files laid out the same way.", "spreadsheet"],
+  "q:documents": ["Links to the posted documents this rests on: minutes, legal notices, results, the budget. Readers see them beside the step. Copy the address from the website, upload the file, or choose one already cited. Minutes usually come a few days later: add them then, with \"Edit this step\".", "documents"],
+  "q:date": ["The date of the meeting or vote itself. It starts as today; change it if you are entering something from an earlier day.", "record"]
+}

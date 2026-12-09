@@ -1,0 +1,130 @@
+/* The budget console. Colors are custom properties; an instance's
+   console/app.css replaces this file. */
+:root {
+  --accent: #2f5d8a;
+  --accent-tint: #edf3f8;
+  --ink: #303030;
+  --text: #4a4a4a;
+  --muted: #6b6b6b;
+  --rule: #dcdcdc;
+  --panel: #f5f8fa;
+  --link: #2a6bbf;
+  --bad: #8a1c1c;
+  --practice: #fff4cc;
+  --warn-ink: #6b4a00;
+  --white: #fff;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --head: var(--font);
+  --space: 12px;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 var(--font); color: var(--text); background: var(--panel); }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+.top { background: var(--accent); color: var(--white); }
+.top .wrap { padding-top: 12px; padding-bottom: 12px; }
+.top .top-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space); }
+.top .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin-top: 8px; }
+.top h1 { margin: 0; font: 600 22px var(--head); }
+.who { font-size: 14px; }
+.who select { margin-left: 6px; font: inherit; padding: 3px; max-width: 75vw; }
+.practice { background: var(--practice); padding: 6px 16px; margin: 0 auto; font-size: 14px; }
+
+.card { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 20px; margin: 20px 0; }
+.card h2 { margin: 0 0 var(--space); font: 600 20px var(--head); color: var(--ink); }
+.card h3 { margin: 0 0 6px; font: 600 15px var(--head); color: var(--ink); }
+.meta { color: var(--muted); font-size: 14px; }
+
+button, label.button { font: 600 15px var(--font); padding: 10px 16px; border-radius: var(--radius); border: 1px solid var(--accent); background: var(--accent); color: var(--white); cursor: pointer; }
+button.secondary, label.button.secondary { background: var(--white); color: var(--accent); }
+label.button { display: inline-block; }
+button:disabled { opacity: 0.6; cursor: default; }
+.choices, .actions { display: flex; flex-wrap: wrap; gap: var(--space); margin-top: var(--space); }
+
+.field, fieldset { margin: 0 0 14px; }
+.field label, legend { display: block; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.optional { font-weight: 400; color: var(--muted); }
+.hint { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+[hidden] { display: none !important; }
+.field input { font: inherit; padding: 8px; width: 100%; max-width: 260px; border: 1px solid var(--rule); border-radius: 4px; }
+.field input[type=text] { max-width: 560px; }
+fieldset { border: 0; padding: 0; }
+.option { display: block; padding: 4px 0; }
+
+.draft { background: var(--accent-tint); border-left: 4px solid var(--accent); padding: 10px 14px; margin: 18px 0 8px; }
+.banner-text { margin: 0; color: var(--ink); }
+.problems { color: var(--bad); padding-left: 20px; }
+.problems:empty { display: none; }
+ul.events { list-style: none; padding: 0; }
+ul.events li { padding: 8px 0; border-top: 1px solid var(--rule); }
+
+.card.error { border-color: var(--bad); }
+.card.error h2 { color: var(--bad); }
+
+.upload { background: var(--panel); border: 1px dashed var(--rule); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 18px; }
+.upload-label { display: block; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.maps { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0; }
+.map { font-size: 14px; }
+.map select { font: inherit; padding: 4px; max-width: 220px; }
+.sample { overflow-x: auto; max-height: 320px; overflow-y: auto; margin: 6px 0; }
+.sample table { border-collapse: collapse; font-size: 12px; }
+.sample td, .sample th { border: 1px solid var(--rule); padding: 2px 6px; white-space: nowrap; text-align: left; }
+.sample td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.report h3 { margin-top: 14px; }
+.facts { padding-left: 20px; }
+tr.gone td { color: var(--bad); }
+textarea { font: inherit; width: 100%; padding: 8px; border: 1px solid var(--rule); border-radius: 4px; }
+.warnings { color: var(--warn-ink); background: var(--practice); padding: 8px 8px 8px 28px; border-radius: 4px; }
+.warnings:empty { display: none; }
+
+.docs .doc-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.docs .doc-row label { flex: 1 1 220px; }
+.docs .doc-row input { font: inherit; padding: 8px; border: 1px solid var(--rule); border-radius: 4px; width: 100%; }
+button.small, label.button.small { padding: 6px 12px; font-size: 14px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.update { border-top: 1px solid var(--rule); padding-top: 8px; }
+.update.open { border-left: 4px solid var(--accent); padding-left: 12px; }
+.update .note { font-style: italic; }
+.decide { margin-top: 12px; }
+
+.wording { margin: 4px 0; color: var(--ink); }
+details.edited summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+
+/* Help: ? in a circle beside headings and questions, and a short answer. */
+.help-wrap { position: relative; display: inline-block; margin-left: 6px; vertical-align: middle; }
+button.help { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--link); background: var(--white); color: var(--link); font: 700 13px/1 var(--font); }
+button.help:hover, button.help[aria-expanded=true] { background: var(--link); color: var(--white); }
+.help-pop { position: absolute; z-index: 10; top: 28px; left: -10px; width: min(340px, 80vw); padding: 10px 12px; background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); font: 400 14px/1.45 var(--font); color: var(--text); text-align: left; }
+.help-pop[hidden] { display: none; }
+.top a.manual { padding: 3px 12px 3px 4px; border-radius: 16px; border: 2px solid var(--white); color: var(--white); text-decoration: none; font: 600 14px/22px var(--font); }
+.top a.manual span { display: inline-block; width: 22px; height: 22px; margin-right: 4px; border-radius: 50%; background: var(--white); color: var(--accent); text-align: center; font-weight: 700; }
+.top a.manual:hover { background: var(--white); color: var(--accent); }
+.who .help-wrap button.help { border-color: var(--white); background: transparent; color: var(--white); }
+.published-steps { margin: var(--space) 0; }
+.published-steps summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+
+/* The manual. */
+.top a.back { color: var(--white); font-size: 14px; }
+.manual-page { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius); margin: 20px auto; padding: 8px 28px 28px; }
+.manual-page h2 { font: 600 21px var(--head); color: var(--ink); margin: 32px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.manual-page h3 { font: 600 17px var(--head); color: var(--ink); margin: 22px 0 6px; }
+.manual-page :target { background: var(--practice); }
+.manual-page table { border-collapse: collapse; font-size: 14px; width: 100%; }
+.manual-page th, .manual-page td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+.toc ul { columns: 2; padding-left: 18px; margin: 16px 0 0; font-size: 15px; }
+.note { background: var(--accent-tint); padding: 8px 12px; border-radius: var(--radius); }
+
+.today { font-size: 14px; }
+.today input { font: inherit; padding: 2px 3px; margin-left: 6px; width: 9.5em; }
+.today .help-wrap button.help { border-color: var(--white); background: transparent; color: var(--white); }
+select.pick-doc { font: inherit; font-size: 14px; padding: 5px; max-width: 100%; }
+
+.calendar ul.plan { list-style: none; padding: 0; }
+.calendar ul.plan li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.calendar ul.plan .meta { display: block; margin-left: 24px; }
+.plan-status li.done { opacity: 0.6; }

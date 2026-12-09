@@ -11,6 +11,9 @@
 //   referendum     a vote's result
 //   meeting        a hearing or town meeting: a step, no new figures
 //   announcement   a meeting or vote that is coming
+//   document       documents added to the year's list on their own (a
+//                  link, or a file uploaded to the year), optionally tied
+//                  to a stage
 // An instance's events.json picks types, names each one (its id is what
 // events are stored under), and gives all the wording: bodies, options,
 // banners and timeline text, as templates with {name} values. Banner and
@@ -49,12 +52,15 @@ export const say = (template, vars = {}) => String(template).replace(/\{(\w+)\}/
   return vars[k]
 })
 
-// A links answer: an array of { title, url }; empty rows are ignored.
+// A links answer: an array of { title, url }; empty rows are ignored. A url
+// is a web address, or a file uploaded to the year ("files/x.pdf").
 export const linkList = (v) => (Array.isArray(v) ? v : []).filter((d) => !blank(d?.title) || !blank(d?.url))
 const linkProblems = (v) => linkList(v).flatMap((d, i) => [
   ...(blank(d.title) ? [`Document ${i + 1}: give it a title.`] : []),
-  ...(!/^https?:\/\/\S+$/.test(String(d.url ?? '').trim()) ? [`Document ${i + 1}: the link must be a web address starting with http:// or https://.`] : []),
+  ...(!/^https?:\/\/\S+$/.test(String(d.url ?? '').trim()) && !UPLOADED.test(String(d.url ?? '').trim()) ? [`Document ${i + 1}: the link must be a web address starting with http:// or https://.`] : []),
 ])
+
+export const UPLOADED = /^files\/[\w.-]+$/
 
 const options = (map) => Object.entries(map).filter(([, v]) => v.option).map(([k, v]) => [k, v.option])
 const label = (w, id, fallback) => w.questions?.[id] ?? fallback
@@ -262,7 +268,24 @@ const announcement = (w, docs) => {
   }
 }
 
-const KINDS = { referendum, version, amount, meeting, announcement }
+// document: { label, questions }. The documents are listed with the year's
+// sources once approved; with a stage, they are cited beside it too.
+// The stage question's options are the year's stages (the console fills
+// them in).
+const document = (w, docs) => ({
+  kind: 'document',
+  noBanner: true,
+  questions: [
+    { id: 'date', label: label(w, 'date', 'Date of the document (when it was posted or adopted)'), kind: 'date' },
+    { ...docs, optional: false, label: label(w, 'documents', 'The documents (a link, or a file to upload)') },
+    { id: 'stage', label: label(w, 'stage', 'The version of the budget it belongs to, if any'), kind: 'stage', optional: true },
+  ],
+  check: (a) => (linkList(a.documents).length ? [] : ['Give at least one document.']),
+  banner: () => null,
+  timeline: () => null,
+})
+
+const KINDS = { referendum, version, amount, meeting, announcement, document }
 
 // ---------- an instance's types ----------
 

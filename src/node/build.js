@@ -29,6 +29,8 @@ export const build = async (instance, { out, data, today, published = false } = 
     await mkdir(dir, { recursive: true })
     await cp(join(FRAMEWORK, 'assets'), dir, { recursive: true })
     await cp(join(instance, 'assets'), dir, { recursive: true }).catch((e) => { if (e.code !== 'ENOENT') throw e })
+    // Files uploaded to the year (files/), linked as files/<name>.
+    await cp(join(data ?? join(instance, 'data'), 'files'), join(dir, 'files'), { recursive: true }).catch((e) => { if (e.code !== 'ENOENT') throw e })
     for (const f of r.files) {
       await mkdir(dirname(join(dir, f.path)), { recursive: true })
       await writeFile(join(dir, f.path), f.text)

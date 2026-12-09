@@ -1,0 +1,10 @@
+{
+  "people": [
+    { "name": "Clerk", "title": "Clerk", "roles": ["clerk"] },
+    { "name": "Aide", "title": "Aide", "roles": [] },
+    { "name": "Ann", "title": "Member", "roles": ["member"] },
+    { "name": "Bob", "title": "Member", "roles": ["member"] }
+  ],
+  "delegations": [{ "by": "Clerk", "to": "Aide", "actions": ["record", "prepare"], "start": "2027-01-01", "end": "2027-12-31" }],
+  "absences": []
+}

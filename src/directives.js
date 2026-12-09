@@ -58,8 +58,12 @@ export const context = (y, { site = {}, snapshots = [], today, cats, variant = '
   const link = (x) => (x.url ? `<a href="${esc(x.url)}">${esc(x.title)}</a>` : `<span class="unlinked">${esc(x.title)}</span>`)
   // A source is a key into the year's sources, or a document cited by an event.
   const src = (x) => (x && typeof x === 'object' ? link(x) : x && y.sources[x] ? link(y.sources[x]) : '')
-  // Documents cited by the event that produced a stage or step.
-  const docsFor = (s) => (y.events ?? []).find((e) => e.version?.stage === s.id || e.step === s.id)?.answers.documents ?? []
+  // Documents cited by the event that produced a stage or step, then those
+  // added on their own for it (a document event naming the stage).
+  const docsFor = (s) => [
+    ...((y.events ?? []).find((e) => e.version?.stage === s.id || e.step === s.id)?.answers.documents ?? []),
+    ...(y.events ?? []).filter((e) => e.answers.stage === s.id && !e.version).flatMap((e) => e.answers.documents ?? []),
+  ]
   const cites = (s) => (s.source ? src(s.source) : docsFor(s).map(link).join(' &middot; '))
   return {
     y, site, snapshots, cats, variant, plugins, v,

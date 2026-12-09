@@ -276,7 +276,7 @@ ${s.staged ? `<p class="staged"><strong>Demo only:</strong> ${esc(s.staged)}</p>
 .demo h2 { font: 600 18px var(--head); color: var(--ink); margin: 0 0 8px; }
 .demo .scene { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 20px; margin: 18px 0; }
 .demo .scene:has(.done:checked) { opacity: 0.55; }
-.demo .num { display: inline-block; min-width: 26px; height: 26px; border-radius: 13px; background: var(--red); color: var(--white); text-align: center; font: 700 14px/26px var(--font); margin-right: 4px; }
+.demo .num { display: inline-block; min-width: 26px; height: 26px; border-radius: 13px; background: var(--accent, var(--red)); color: var(--white); text-align: center; font: 700 14px/26px var(--font); margin-right: 4px; }
 .demo .acts { padding-left: 20px; }
 .demo .act { margin: 10px 0 16px; }
 .demo .who { display: inline-block; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 0 10px; font-weight: 700; color: var(--ink); margin-right: 4px; }
@@ -288,7 +288,7 @@ ${s.staged ? `<p class="staged"><strong>Demo only:</strong> ${esc(s.staged)}</p>
 .demo ol.docs { margin: 0; padding-left: 18px; }
 .demo button.copy { padding: 1px 8px; font-size: 12px; background: var(--white); color: var(--link); border-color: var(--link); }
 .demo button.copy.ok { background: var(--link); color: var(--white); }
-.demo .note { background: var(--red-tint); padding: 6px 10px; border-radius: var(--radius); font-size: 14px; }
+.demo .note { background: var(--accent-tint, var(--red-tint)); padding: 6px 10px; border-radius: var(--radius); font-size: 14px; }
 .demo .staged { background: var(--practice); padding: 6px 10px; border-radius: var(--radius); font-size: 14px; }
 .demo .mistake { border-left: 4px solid var(--bad); padding-left: 10px; }
 .demo p.today { margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
