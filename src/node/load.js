@@ -65,7 +65,7 @@ export const loadYear = async (dataDir, ledgers = {}) => {
   const config = await json(join(dataDir, 'year.json'))
   const ledger = ledgers[config.ledger ?? Object.keys(ledgers)[0]] ?? {}
   const files = {}
-  for (const n of new Set(config.stages.map((s) => s.file))) files[n] = parseCsv(await readFile(join(dataDir, n), 'utf8'))
+  for (const n of new Set(config.stages.map((s) => s.file).filter(Boolean))) files[n] = parseCsv(await readFile(join(dataDir, n), 'utf8'))
   const events = await json(join(dataDir, 'events.json'), [])
   const banner = await json(join(dataDir, 'banner.json'), null)
   const checks = checkLedger(await json(join(dataDir, 'checks.json'), { checks: [] }), join(dataDir, 'checks.json'))

@@ -70,7 +70,7 @@ export const store = (files, instance) => {
   const readYear = async () => {
     const config = await yearConfig()
     const rows = {}
-    for (const n of new Set(config.stages.map((s) => s.file))) rows[n] = parseCsv((await files.read(n)).toString('utf8'))
+    for (const n of new Set(config.stages.map((s) => s.file).filter(Boolean))) rows[n] = parseCsv((await files.read(n)).toString('utf8'))
     return { ...assemble(config, rows, ledger), events: await events() }
   }
   const allowed = async (action, by, at) => may(workflow, people, by, action, dayOf(at))

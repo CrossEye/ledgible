@@ -66,7 +66,8 @@ test('a transcribed table shows from its stage date, with its downloads', async 
     assert.doesNotMatch(page, /2026-27<\/th>/)
     const csv = page.match(/href="\.\.\/(downloads\/tables\/book--by-department--[0-9a-f]{8}\.csv)"/)[1]
     assert.equal(await readFile(join(out, csv), 'utf8'), 'Department,2026-27,2027-28,% change\r\nRoads,1500,1600,6.67\r\nLibrary,300,325,8.33\r\nTotal,1800,1925,6.94\r\n')
-    assert.match(page, /href="\.\.\/downloads\/book--[0-9a-f]{8}\.xlsx"/)
+    assert.match(page, /href="\.\.\/downloads\/book\.xlsx"/)
+    assert.ok((await readFile(join(out, 'downloads', 'book.xlsx'))).length > 1000)
     const snap = await readFile(join(out, '2027-03-02', 'changes', 'index.html'), 'utf8')
     assert.doesNotMatch(snap, /By department/)
     assert.deepEqual(await brokenLinks(out), [])

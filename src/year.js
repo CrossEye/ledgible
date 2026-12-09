@@ -78,6 +78,8 @@ export const assemble = (config, files, ledger) => {
   const isAccount = accountTest(ledger)
   const desc = {}
   const stages = config.stages.map((s) => {
+    // A stage without a file is a total (or totals by component) only.
+    if (!s.file) return s
     const rows = files[s.file]
     if (!rows) throw new Error(`stage ${s.id}: no file ${s.file}`)
     Object.assign(desc, { ...descriptions(rows, isAccount), ...desc })

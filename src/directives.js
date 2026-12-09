@@ -374,7 +374,8 @@ const snapshots = (c) => (c.y.at === NOW ? `<ul class="snapshots" id="snapshots"
 // [[table set#id title="..." caption="..." cols=a,b rows=3-8 notes=false]]:
 // a table from data/tables/<set>.json, as known on the view's date, with
 // downloads of the whole table (Excel and CSV) and of every table of the
-// set shown on this date (one workbook). A table not yet public stops the
+// set as known on this date (downloads/<set>.xlsx in the view's folder, so
+// a page may link to it by that name). A table not yet public stops the
 // build. site.tables.sets.<set>.title names a set in its download link.
 const tableDirective = (c, ref = '', opts = {}) => {
   const [set, id] = ref.split('#')
@@ -383,10 +384,9 @@ const tableDirective = (c, ref = '', opts = {}) => {
   const t = all.find((x) => x.id === id)
   if (!t) throw new Error(`table ${set}#${id} is not known on ${c.y.at}`)
   const base = `downloads/tables/${set}--${id}--${hashOf(t)}`
-  const book = `downloads/${set}--${hashOf(all)}.xlsx`
   const setTitle = c.site.tables?.sets?.[set]?.title ?? set
-  c.downloads.push({ csv: `${base}.csv`, xlsx: `${base}.xlsx`, tables: [t], title: t.title }, { xlsx: book, tables: all, title: setTitle })
-  const links = `<span class="t-downloads">Download: <a href="${c.toRoot}${base}.xlsx">Excel</a> &middot; <a href="${c.toRoot}${base}.csv">CSV</a> &middot; <a href="${c.toRoot}${book}">${esc(setTitle)}, every table (Excel)</a></span>`
+  c.downloads.push({ csv: `${base}.csv`, xlsx: `${base}.xlsx`, tables: [t], title: t.title })
+  const links = `<span class="t-downloads">Download: <a href="${c.toRoot}${base}.xlsx">Excel</a> &middot; <a href="${c.toRoot}${base}.csv">CSV</a> &middot; <a href="downloads/${set}.xlsx">${esc(setTitle)}, every table (Excel)</a></span>`
   return renderTable(pickTable(t, opts), { title: opts.title, caption: opts.caption, notes: opts.notes !== 'false' }, links)
 }
 
