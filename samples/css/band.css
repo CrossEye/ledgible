@@ -1,0 +1,31 @@
+/* The "you are here" band (from RHAM's demo). Include samples/snippets/
+   band.html in a layout, and give site.json a "band". Colors are custom
+   properties; set them in the instance's theme. */
+
+:root {
+  --band-bg: var(--panel, #f5f7f9);
+  --band-ink: var(--ink, #222);
+  --band-line: #9aa5b4;
+  --band-ahead: #b8c0cc;
+  --band-here: var(--accent, #2f5d8a);
+  --band-mark: var(--k-year-mark, #b07a1e);
+  --band-muted: var(--muted, #666);
+}
+
+.budget-band { background: var(--band-bg); border-bottom: 1px solid var(--rule, #e2e2e2); }
+.budget-band .budget-title a { font-weight: 700; color: var(--band-ink); text-decoration: none; }
+.timeline { overflow-x: auto; padding: 0.6rem 0 0.4rem; }
+.timeline ol { display: flex; list-style: none; margin: 0; padding: 0 0 0.8rem; min-width: max-content; }
+.step { position: relative; display: flex; flex-direction: column; gap: 0.1rem; min-width: 8.5rem; max-width: 11rem; padding: 1.3rem 0.8rem 0 0; font-size: 0.82rem; color: var(--band-ink); }
+.step::before { content: ""; position: absolute; top: 0.45rem; left: 0; right: 0; border-top: 2px solid var(--band-line); }
+.step:last-child::before { right: auto; width: 1rem; }
+.step .dot { position: absolute; top: 0; left: 0; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--band-line); border: 2px solid var(--band-line); }
+.step .when { font-weight: 600; }
+.step .what a { color: inherit; }
+.step.here .dot { background: var(--band-mark); border-color: var(--band-here); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--band-here); }
+.step.here .what { font-weight: 700; }
+.step.here::after { content: "You are here"; position: absolute; top: -0.2rem; left: 1.4rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--band-here); }
+.step.ahead::before { border-top-style: dashed; border-color: var(--band-ahead); }
+.step.ahead .dot { background: #fff; border-color: var(--band-ahead); }
+.step.ahead .when, .step.ahead .what { color: var(--band-muted); }
+.step.this-page .what { text-decoration: underline 2px var(--band-mark); }

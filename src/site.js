@@ -23,10 +23,12 @@
 //   today        this page on the current site (from a snapshot)
 //   main         this page on the main variant (from another variant)
 //   snap.date    snap.note    in a snapshot
+//   band         the "you are here" band (band.js), if site.json has one
 
 import { context } from './directives.js'
 import { esc, longDate, yearLabel } from './format.js'
 import { tableCsv } from './tables.js'
+import { bandHtml } from './band.js'
 import { registries, renderBody } from './page.js'
 import { fill, html, relink } from './template.js'
 import { csvExport, NOW, publishedOnly, settle, viewYear, withoutReplaced, withUploads } from './year.js'
@@ -78,6 +80,8 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
         today: root + page.path || './',
         main,
         snap: snap ? { date: longDate(snap.at), note: snap.note ? ` ${snap.note}` : '' } : null,
+        // The "you are here" band (band.js), for a layout that includes it.
+        band: site.band ? html(bandHtml(site.band, at === NOW ? ctx.today : at, (slug) => here(present.find((p) => p.slug === slug)?.path ?? `${slug}/`), page.slug)) : '',
       }
       const content = relink(renderBody(page.body, ctx, at, reg), up)
       const nav = present.map((p) => `<li><a href="${here(p.path)}"${p.slug === page.slug ? ' aria-current="page"' : ''}>${esc(p.nav)}</a></li>`).join('')

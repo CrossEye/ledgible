@@ -121,3 +121,17 @@ test('a growing table shows rows and columns from their dates', async () => {
   assert.deepEqual(at('2026-03-17').columns.map((c) => c.key), ['label', 'jan', 'mar'])
   assert.deepEqual(at('2026-05-13').rows.map((r) => r.label), ['Proposed', 'Revised'])
 })
+
+test('the band: steps once announced, done once past, you are here', async () => {
+  const { bandSteps, bandHtml } = await import('../src/band.js')
+  const band = { steps: [
+    { date: '2026-01-26', announced: '2025-12-16', label: 'Proposed', page: 'at-a-glance' },
+    { date: '2026-02-23', announced: '2026-02-19', label: 'Reductions', page: 'changes' },
+    { date: '2026-04-06', announced: '2025-12-16', label: 'Adopted' },
+  ] }
+  assert.deepEqual(bandSteps(band, '2026-02-01').map((s) => `${s.label}:${s.state}`), ['Proposed:here', 'Adopted:ahead'])
+  assert.deepEqual(bandSteps(band, '2026-02-24').map((s) => `${s.label}:${s.state}`), ['Proposed:done', 'Reductions:here', 'Adopted:ahead'])
+  const h = bandHtml(band, '2026-02-24', (p) => `../${p}/`, 'changes')
+  assert.match(h, /<li class="step here this-page" aria-current="step">.*<a href="\.\.\/changes\/">Reductions<\/a>/)
+  assert.match(h, /Expected April 6/)
+})
