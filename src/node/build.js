@@ -16,6 +16,7 @@ import { isMain } from './main.js'
 import { buildVariant } from '../site.js'
 import { FRAMEWORK, loadInstance, loadPages } from './load.js'
 import { brokenLinks } from './links.js'
+import { workbook } from './xlsx.js'
 
 export const build = async (instance, { out, data, today, published = false } = {}) => {
   const inst = await loadInstance(instance, { data })
@@ -34,6 +35,10 @@ export const build = async (instance, { out, data, today, published = false } = 
     for (const f of r.files) {
       await mkdir(dirname(join(dir, f.path)), { recursive: true })
       await writeFile(join(dir, f.path), f.text)
+    }
+    for (const w of r.workbooks) {
+      await mkdir(dirname(join(dir, w.path)), { recursive: true })
+      await writeFile(join(dir, w.path), await workbook(w.tables, { creator: inst.site.name, note: inst.site.tables?.note }))
     }
     results.push({ variant, pages: r.pages.length, views: r.views, files: r.files.length })
   }

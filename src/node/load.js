@@ -7,7 +7,8 @@
 //     ledgers.json           how each ledger's accounts are read (optional)
 //     categories.json        or categories.mjs
 //     data/                  year.json and the files it names; events.json
-//                            and banner.json from the console
+//                            and banner.json from the console; tables/
+//                            <set>.json, transcribed tables (tables.js)
 //     content/<set>/         pages (*.md); content/<set>-<variant>/ replaces
 //                            a variant's pages of the same name
 //     templates/layouts/     *.html
@@ -24,6 +25,7 @@ import { planYear } from '../calendar.js'
 import { checkCategories } from '../categories.js'
 import { types } from '../events.js'
 import { frontMatter } from '../page.js'
+import { checkTableSet } from '../tables.js'
 import { assemble, parseCsv } from '../year.js'
 
 export const FRAMEWORK = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -60,7 +62,18 @@ export const loadYear = async (dataDir, ledgers = {}) => {
   for (const n of new Set(config.stages.map((s) => s.file))) files[n] = parseCsv(await readFile(join(dataDir, n), 'utf8'))
   const events = await json(join(dataDir, 'events.json'), [])
   const banner = await json(join(dataDir, 'banner.json'), null)
-  return { year: { ...assemble(config, files, ledger), events }, banner }
+  return { year: { ...assemble(config, files, ledger), events, tables: await loadTables(join(dataDir, 'tables')) }, banner }
+}
+
+// The year's transcribed tables, by set: { set: [table, ...] }, checked.
+export const loadTables = async (dir) => {
+  const names = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith('.json')).sort()
+  const out = {}
+  for (const f of names) {
+    const set = basename(f, '.json')
+    out[set] = checkTableSet(JSON.parse(await readFile(join(dir, f), 'utf8')), set).tables
+  }
+  return out
 }
 
 // A variant's pages: content/<set>/*.md, with content/<set>-<variant>/

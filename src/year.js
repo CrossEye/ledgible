@@ -124,6 +124,16 @@ export const publishedOnly = (y) => {
 // A corrected step gives way to its correction.
 export const withoutReplaced = (y) => ({ ...y, events: (y.events ?? []).filter((e) => !(y.events ?? []).some((f) => f.replaces === e.id)) })
 
+// The date a transcribed table became public: its own date, or its stage's
+// (a version or step of the year). A table naming a stage the year does not
+// have stops the build, so a table never shows before its time.
+export const tableDate = (y, t) => {
+  if (t.date || !t.stage) return t.date
+  const s = [...(y.stages ?? []), ...(y.summarySteps ?? [])].find((x) => x.id === t.stage)
+  if (!s) throw new Error(`table ${t.id}: no stage ${t.stage} in the year`)
+  return s.date
+}
+
 // The year as known on the morning of `at` (YYYY-MM-DD): stages, steps and
 // sources dated before that day. Without `at`, everything.
 export const NOW = '9999-12-31'
@@ -138,6 +148,7 @@ export const viewYear = (y, at = NOW) => {
     townSteps: (y.townSteps ?? []).filter((t) => seen(t.date)),
     events: (y.events ?? []).filter((e) => seen(e.answers.date)),
     sources: Object.fromEntries(Object.entries(y.sources ?? {}).filter(([, s]) => seen(s.date))),
+    tables: Object.fromEntries(Object.entries(y.tables ?? {}).map(([set, list]) => [set, list.filter((t) => seen(tableDate(y, t)))])),
     accounts: [...new Set(stages.flatMap((s) => Object.keys(s.amounts)))].sort(),
   }
 }

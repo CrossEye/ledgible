@@ -44,6 +44,19 @@ export const registries = (extra = {}) => ({
 })
 
 // A page body as HTML, for the view whose context is `ctx`, on date `at`.
+// A directive's arguments: words, and name=value or name="a value" options.
+// The directive gets the words in order, then the options as one object
+// (only when there are any).
+export const parseArgs = (text) => {
+  const words = [], options = {}
+  for (const m of text.matchAll(/(\w+)="([^"]*)"|(\w+)=(\S+)|(\S+)/g)) {
+    if (m[1]) options[m[1]] = m[2]
+    else if (m[3]) options[m[3]] = m[4]
+    else words.push(m[5])
+  }
+  return Object.keys(options).length ? [...words, options] : words
+}
+
 export const renderBody = (body, ctx, at, reg = registries()) => {
   const flags = Object.fromEntries(Object.entries(reg.flags).map(([k, f]) => [k, () => f(ctx)]))
   const lazy = new Proxy(flags, { get: (t, k) => (typeof k === 'string' && t[k] ? t[k]() : undefined), has: (t, k) => k in t })
@@ -51,7 +64,7 @@ export const renderBody = (body, ctx, at, reg = registries()) => {
     .replace(/^\[\[(\w+)([^\]]*)\]\]\s*$/gm, (_, name, args) => {
       const d = reg.directives[name]
       if (!d) throw new Error(`unknown directive ${name}`)
-      return `\n${d(ctx, ...args.trim().split(/\s+/).filter(Boolean)).trim()}\n`
+      return `\n${d(ctx, ...parseArgs(args.trim())).trim()}\n`
     })
     .replace(/\{\{(total|change|pct|compare):([\w-]+)\}\}/g, (_, kind, id) => figure(ctx, kind, id))
     .replace(/\{\{(\w+)\}\}/g, (all, name) => (reg.vars[name] ? reg.vars[name](ctx) : all))

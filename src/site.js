@@ -26,6 +26,7 @@
 
 import { context } from './directives.js'
 import { esc, longDate, yearLabel } from './format.js'
+import { tableCsv } from './tables.js'
 import { registries, renderBody } from './page.js'
 import { fill, html, relink } from './template.js'
 import { csvExport, NOW, publishedOnly, settle, viewYear, withoutReplaced } from './year.js'
@@ -53,10 +54,13 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
   const layouts = templates.layouts ?? {}
   const snippets = templates.snippets ?? {}
   const files = []
+  // Table downloads, once each (their names carry a hash of their content):
+  // CSV here; workbooks for the caller to write (node/xlsx.js).
+  const downloads = []
   const views = [{ at: NOW, dir: '' }, ...snapshots.map((snap) => ({ at: snap.at, dir: `${snap.at}/`, snap }))]
   for (const { at, dir, snap } of views) {
     const y = viewYear(all, at)
-    const ctx = context(y, { site, snapshots, today, cats, variant, plugins })
+    const ctx = context(y, { site, snapshots, today, cats, variant, plugins, downloads })
     for (const page of sorted) {
       const up = page.path ? '../' : ''
       const root = up + (snap ? '../' : '')
@@ -85,5 +89,11 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
     }
     files.push({ path: `${dir}budget-${y.year}.csv`, text: csvExport(y) })
   }
-  return { files, pages: sorted.map((p) => p.slug), views: views.length }
+  const seen = new Set()
+  const workbooks = []
+  for (const d of downloads) {
+    if (d.csv && !seen.has(d.csv)) { seen.add(d.csv); files.push({ path: d.csv, text: tableCsv(d.tables[0]) }) }
+    if (!seen.has(d.xlsx)) { seen.add(d.xlsx); workbooks.push({ path: d.xlsx, tables: d.tables, title: d.title }) }
+  }
+  return { files, workbooks, pages: sorted.map((p) => p.slug), views: views.length }
 }

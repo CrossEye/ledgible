@@ -93,3 +93,20 @@ test('an instance can add directives; an unknown one stops the build', () => {
   assert.equal(renderBody('[[hello world]]\n', ctx, '9999-12-31', reg).trim(), '<p>hello world</p>')
   assert.throws(() => renderBody('[[nope]]\n', ctx, '9999-12-31', reg), /unknown directive nope/)
 })
+
+test('table checks: shape problems stop the build; sums are findings', async () => {
+  const { validateTable, sumFindings, formatCell, hashOf } = await import('../src/tables.js')
+  const { parseArgs } = await import('../src/page.js')
+  const t = { id: 'x', title: 'X', columns: [{ key: 'label', title: 'L' }, { key: 'a', title: 'A', kind: 'actual' }],
+    rows: [{ label: 'one', a: 1 }, { label: 'two', a: 2 }, { label: 'Total', type: 'total', a: 4 }] }
+  assert.deepEqual(validateTable(t), [])
+  assert.deepEqual(sumFindings(t).map((f) => f.text), ['table x: total "Total" a is 4, but its rows add to 3'])
+  assert.deepEqual(sumFindings({ ...t, tolerance: 1 }), [])
+  assert.deepEqual(validateTable({ ...t, id: 'Bad Id', columns: [...t.columns, { key: 'b', title: 'B', kind: 'money' }] }),
+    ['table Bad Id: the id must be kebab-case', 'table Bad Id: column b has an unknown kind "money"'])
+  assert.equal(formatCell(-1234.5, 'change'), '(1,234.5)')
+  assert.equal(formatCell(4.28, 'percent'), '4.28%')
+  assert.equal(hashOf({ a: 1 }), hashOf({ a: 1 }))
+  assert.deepEqual(parseArgs('book#x title="Two words" cols=a,b'), ['book#x', { title: 'Two words', cols: 'a,b' }])
+  assert.deepEqual(parseArgs('approved final'), ['approved', 'final'])
+})

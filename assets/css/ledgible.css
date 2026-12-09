@@ -277,3 +277,39 @@ ul.snapshots .s-text { font-size: var(--size-small); color: var(--muted); }
 /* ---------- banner posted from the console ---------- */
 
 .notice { margin: var(--space-4) 0 0; padding: var(--space-2) var(--space-3); border-left: 4px solid var(--accent); background: var(--accent-tint); color: var(--ink); max-width: 46em; }
+
+/* ---------- transcribed tables (data/tables) ----------
+   Column kinds share the kind-of-number colors: actual and current figures
+   as earlier budgets, proposed as this year's, change and percent gray. */
+
+:root {
+  --k-actual: var(--k-prior);
+  --k-actual-head: var(--k-prior-head);
+  --k-current: var(--k-prior);
+  --k-current-head: var(--k-prior-head);
+  --k-proposed: var(--k-year);
+  --k-proposed-head: var(--k-year-head);
+}
+
+.data-table { margin: var(--space-4) 0; }
+.data-table figcaption { margin-bottom: var(--space-2); }
+.t-title { display: block; font-family: var(--font-head); font-weight: 600; font-size: 17px; color: var(--ink); }
+.t-caption { display: block; font-size: var(--size-small); color: var(--muted); }
+.t-scroll { overflow-x: auto; }
+.data-table.long .t-scroll { max-height: 70vh; overflow-y: auto; }
+.data-table table { margin: 0; }
+.data-table thead th { position: sticky; top: 0; background: var(--white); }
+.data-table tbody th { font-weight: 400; }
+.data-table td.k-actual, .data-table td.k-current { background: var(--k-actual); }
+.data-table td.k-proposed { background: var(--k-proposed); }
+.data-table td.k-change, .data-table td.k-percent { background: var(--k-change); }
+.data-table thead .k-actual, .data-table thead .k-current { background: var(--k-actual-head); }
+.data-table thead .k-proposed { background: var(--k-proposed-head); }
+.data-table thead .k-change, .data-table thead .k-percent { background: var(--k-change-head); }
+.data-table .r-subtotal > * { font-weight: 700; color: var(--ink); border-top: 1px solid var(--muted); }
+.data-table .r-total > * { font-weight: 700; color: var(--ink); border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.data-table .r-group th { padding-top: var(--space-2); font-weight: 700; color: var(--ink); background: var(--panel); }
+.data-table .r-highlight > * { font-weight: 700; box-shadow: inset 0 0 0 9999px rgb(176 122 30 / 0.15); }
+.t-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); font-size: var(--size-small); color: var(--muted); }
+.table-notes { margin-top: var(--space-1); font-size: var(--size-small); color: var(--muted); }
+.table-notes summary { cursor: pointer; }

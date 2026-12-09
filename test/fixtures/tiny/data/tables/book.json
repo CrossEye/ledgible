@@ -1,0 +1,24 @@
+{
+  "tables": [
+    {
+      "id": "by-department",
+      "title": "Adopted budget by department",
+      "stage": "adopted",
+      "source": { "doc": "Adopted budget", "page": 3 },
+      "unit": "dollars",
+      "columns": [
+        { "key": "label", "title": "Department" },
+        { "key": "fy27", "title": "2026-27", "kind": "current" },
+        { "key": "fy28", "title": "2027-28", "kind": "proposed" },
+        { "key": "pct", "title": "% change", "kind": "percent" }
+      ],
+      "rows": [
+        { "label": "Roads", "fy27": 1500, "fy28": 1600, "pct": 6.67 },
+        { "label": "Library", "fy27": 300, "fy28": 325, "pct": 8.33 },
+        { "label": "Total", "type": "total", "fy27": 1800, "fy28": 1925, "pct": 6.94 }
+      ],
+      "notes": ["A test table."],
+      "checked": ["Rows add to the total."]
+    }
+  ]
+}

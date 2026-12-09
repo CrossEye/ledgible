@@ -21,12 +21,12 @@
 import { codeName, resolve } from './categories.js'
 import { hbars } from './charts.js'
 import { dollars, esc, longDate, MINUS, percent, shortDate, signed, yearLabel } from './format.js'
-import { changeCell, num, table } from './tables.js'
+import { changeCell, hashOf, num, pickTable, renderTable, table } from './tables.js'
 import { diff, NOW, total } from './year.js'
 
 // ---------- the shared context ----------
 
-export const context = (y, { site = {}, snapshots = [], today, cats, variant = 'main', plugins = {} } = {}) => {
+export const context = (y, { site = {}, snapshots = [], today, cats, variant = 'main', plugins = {}, downloads = [] } = {}) => {
   const stage = Object.fromEntries(y.stages.map((s) => [s.id, s]))
   const role = (r) => y.stages.find((s) => s.role === r)
   const base = y.stages.find((s) => s.baseline) ?? role('baseline')
@@ -67,6 +67,9 @@ export const context = (y, { site = {}, snapshots = [], today, cats, variant = '
   const cites = (s) => (s.source ? src(s.source) : docsFor(s).map(link).join(' &middot; '))
   return {
     y, site, snapshots, cats, variant, plugins, v,
+    // Files a directive asks for (table downloads), written with the view;
+    // toRoot leads from the view's root to the variant's, where they live.
+    downloads, toRoot: y.at === NOW ? '' : '../',
     today: y.at === NOW ? today ?? new Date().toISOString().slice(0, 10) : y.at,
     stage, base, previous, fulls, full, shownFulls, pick, totalOf, period,
     baseTotal: totalOf(base),
@@ -356,6 +359,27 @@ const versions = (c) => {
 // view only; a snapshot does not list the others).
 const snapshots = (c) => (c.y.at === NOW ? `<ul class="snapshots" id="snapshots">${c.snapshots.map((s) => `<li><a href="${s.at}/index.html">${esc(longDate(s.at))}: ${esc(s.title)}</a><br><span class="s-text">${esc(s.text)}</span></li>`).join('')}</ul>` : '')
 
+// ---------- transcribed tables ----------
+
+// [[table set#id title="..." caption="..." cols=a,b rows=3-8 notes=false]]:
+// a table from data/tables/<set>.json, as known on the view's date, with
+// downloads of the whole table (Excel and CSV) and of every table of the
+// set shown on this date (one workbook). A table not yet public stops the
+// build. site.tables.sets.<set>.title names a set in its download link.
+const tableDirective = (c, ref = '', opts = {}) => {
+  const [set, id] = ref.split('#')
+  const all = c.y.tables?.[set]
+  if (!all) throw new Error(`[[table ${ref}]]: no table set "${set}"`)
+  const t = all.find((x) => x.id === id)
+  if (!t) throw new Error(`table ${set}#${id} is not known on ${c.y.at}`)
+  const base = `downloads/tables/${set}--${id}--${hashOf(t)}`
+  const book = `downloads/${set}--${hashOf(all)}.xlsx`
+  const setTitle = c.site.tables?.sets?.[set]?.title ?? set
+  c.downloads.push({ csv: `${base}.csv`, xlsx: `${base}.xlsx`, tables: [t], title: t.title }, { xlsx: book, tables: all, title: setTitle })
+  const links = `<span class="t-downloads">Download: <a href="${c.toRoot}${base}.xlsx">Excel</a> &middot; <a href="${c.toRoot}${base}.csv">CSV</a> &middot; <a href="${c.toRoot}${book}">${esc(setTitle)}, every table (Excel)</a></span>`
+  return renderTable(pickTable(t, opts), { title: opts.title, caption: opts.caption, notes: opts.notes !== 'false' }, links)
+}
+
 // ---------- inline figures ----------
 
 // {{total:STAGE}}, {{change:STAGE}}, {{pct:STAGE}}, {{compare:STAGE}}.
@@ -373,7 +397,7 @@ export const figure = (c, kind, id) => {
 
 // ---------- the registries ----------
 
-export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots }
+export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective }
 
 export const FLAGS = {
   'has-budget': (c) => !!c.full,
