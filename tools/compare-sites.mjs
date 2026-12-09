@@ -16,7 +16,9 @@
 // text in the reference and what the built site has instead, with why:
 //   { "replace": [{ "ref": "...", "built": "...", "why": "..." }] }
 // They are applied to the reference's normalized pages before comparing.
-// Exits 1 on any difference.
+// Attributes that only make a page more accessible and change nothing it
+// shows (the keyboard focus on a table's scrolling wrapper) are left out
+// of both sides. Exits 1 on any difference.
 
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
@@ -38,6 +40,7 @@ export const sitePath = (href, page) => {
 }
 
 export const normalize = (html, page) => html
+  .replace(/(<div class="table-wrap") tabindex="0" role="region" aria-label="[^"]*"/g, '$1')
   .replace(/\b(href|src)="([^"]*)"/g, (_, attr, v) => `${attr}="${sitePath(v.replace(/&amp;/g, '&'), page)}"`)
   .replace(/\s+/g, ' ')
   .replace(/>\s+</g, '><')

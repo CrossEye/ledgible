@@ -118,8 +118,8 @@ const millTable = (r, spec, c, inputs) => {
     `<tr class="subtotal"><th scope="row">Mill rate</th>${num(r.mill.toFixed(2))}</tr>`,
   ].join('')
   const examples = (spec.examples ?? []).map((a) => `<tr><th scope="row">Assessment of ${dollars(a * 100)}</th>${num(dollars(taxOn(a, r.mill) * 100))}</tr>`).join('')
-  return table({ caption: esc(spec.title ?? 'The mill rate'), head: ['', 'Amount'], rows: `<tbody>${rows}</tbody>` }) +
-    (examples ? table({ caption: 'What it means for a tax bill', head: ['', 'Tax for the year'], rows: `<tbody>${examples}</tbody>` }) : '')
+  return table({ caption: esc(spec.title ?? 'The mill rate'), head: ['Line', 'Amount'], rows: `<tbody>${rows}</tbody>` }) +
+    (examples ? table({ caption: 'What it means for a tax bill', head: ['Assessment', 'Tax for the year'], rows: `<tbody>${examples}</tbody>` }) : '')
 }
 
 export const KINDS = {

@@ -23,8 +23,10 @@ export const colorize = (html, kinds) => html.replace(/<tr\b([^>]*)>([\s\S]*?)<\
   return `<tr${attrs}>${out}</tr>`
 })
 
+// The wrapper scrolls a wide table sideways, so it can take the keyboard's
+// focus and is named by the caption.
 export const table = ({ caption, head, rows, cls = '', kinds = [] }) => colorize(`
-<div class="table-wrap"><table class="${cls}">
+<div class="table-wrap" tabindex="0" role="region" aria-label="${String(caption).replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}"><table class="${cls}">
 <caption>${caption}</caption>
 <thead><tr>${head.map((h, i) => `<th scope="col"${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr></thead>
 ${rows}
