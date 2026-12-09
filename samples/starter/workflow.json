@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "note": "A placeholder: the site administrator approves every update. Change it when %NAME% has people in the roles that would approve.",
+  "roles": { "editor": "an editor", "admin": "the site administrator" },
+  "actions": {
+    "record": "anyone",
+    "banner": "anyone",
+    "correct": "anyone",
+    "prepare": { "roles": ["editor", "admin"] },
+    "wording": { "roles": ["editor", "admin"] }
+  },
+  "delegable": [],
+  "approval": { "default": { "role": "admin" } }
+}

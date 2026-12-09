@@ -1,0 +1,4 @@
+/* %NAME%'s colors, over Ledgible's neutral look (css/ledgible.css). */
+:root {
+  --accent: %ACCENT%;
+}

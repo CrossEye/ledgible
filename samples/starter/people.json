@@ -1,0 +1,9 @@
+{
+  "note": "Placeholders until %NAME% names who keeps the site: an editor prepares updates; the site administrator approves them.",
+  "people": [
+    { "name": "[Editor]", "title": "Editor", "roles": ["editor"] },
+    { "name": "[Site administrator]", "title": "Site administrator", "roles": ["admin"] }
+  ],
+  "delegations": [],
+  "absences": []
+}

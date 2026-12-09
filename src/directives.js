@@ -465,7 +465,8 @@ export const figure = (c, kind, ref) => {
 export const DIRECTIVES = { keys, stages, groups, objects, changes, lines, sources, stagechart, groupchart, cutchart, townsteps, upcoming, versions, snapshots, table: tableDirective, components: componentsTable, votes, derived: derivedDirective, checks: checksDirective }
 
 export const FLAGS = {
-  'has-budget': (c) => !!c.full,
+  // Any step past the baseline: a full version, or a total only.
+  'has-budget': (c) => c.latest() !== c.base,
   'has-upcoming': (c) => upcomingItems(c).length > 0,
   'has-other-sources': (c) => sourceList(c, 'other').length > 0,
   'has-snapshots': (c) => c.y.at === NOW && c.snapshots.length > 0,
