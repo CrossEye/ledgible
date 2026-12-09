@@ -26,6 +26,7 @@ import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { exec } from 'node:child_process'
 import { marked } from 'marked'
 import { guessMapping } from '../import.js'
+import { gridTable, sumFindings, validateTable } from '../tables.js'
 import { headerKey, pendingEvents, wordingWarnings } from '../console/store.js'
 import { may } from '../workflow.js'
 import { accountTest } from '../year.js'
@@ -99,7 +100,12 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
 
   // Uploaded spreadsheets, kept in memory until saved: id -> { name, grid }.
   const uploads = new Map()
-  const withGrid = (upload) => (upload?.uploadId && uploads.has(upload.uploadId) ? { ...upload, grid: uploads.get(upload.uploadId).grid } : null)
+  const withGrid = (upload) => {
+    if (!upload?.uploadId || !uploads.has(upload.uploadId)) return null
+    const u = uploads.get(upload.uploadId)
+    // A table's id and title as the person gave them in the form.
+    return u.table ? { ...upload, table: { ...u.table, ...(upload.id ? { id: upload.id } : {}), ...(upload.title ? { title: upload.title } : {}) } } : { ...upload, ...u }
+  }
 
   // Rebuild the preview. A failure is kept and shown, not thrown: the
   // console stays usable, and the person sees what went wrong.
@@ -132,7 +138,7 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
   const publicTypes = async () => {
     const y = await year.readYear()
     const stages = y.stages.filter((s) => !s.history).map((s) => [s.id, s.label])
-    return Object.fromEntries(Object.entries(cfg.types).map(([id, t]) => [id, { label: t.label, kind: t.kind, upload: !!t.upload, noBanner: !!t.noBanner,
+    return Object.fromEntries(Object.entries(cfg.types).map(([id, t]) => [id, { label: t.label, kind: t.kind, upload: t.upload ?? false, noBanner: !!t.noBanner,
       // With no versions yet, there is nothing to tie a document to.
       questions: t.questions.filter((q) => q.kind !== 'stage' || stages.length).map((q) => (q.kind === 'stage' ? { ...q, kind: 'choice', options: stages } : q)) }]))
   }
@@ -268,6 +274,24 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
       const label = (c) => (guess.header >= 0 && String(grid[guess.header][c] ?? '').trim()) || `Column ${c + 1}`
       return { uploadId, name, mapping, remembered: !!remembered, columns: Array.from({ length: width }, (_, c) => ({ col: c, label: label(c) })),
         sample: grid.slice(0, 14).map((r) => r.map((v) => String(v ?? ''))) }
+    },
+    // A transcribed table: JSON in the schema (tables.js), or a sheet read by
+    // gridTable. Its id and title come from the file, or are given.
+    'POST /api/import/table': async ({ name, b64, id, title }) => {
+      const buffer = Buffer.from(b64, 'base64')
+      let table
+      try {
+        table = /\.json$/i.test(name)
+          ? JSON.parse(buffer.toString('utf8'))
+          : gridTable(await cfg.readGrid(name, buffer), {})
+      } catch (e) { return { status: 400, problems: [`The file could not be read: ${e.message}`] } }
+      if (table.tables) table = table.tables[0]
+      const base = name.replace(/\.[a-z0-9]+$/i, '')
+      table = { ...table, id: id || table.id || base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), title: title || table.title || base }
+      const uploadId = `t${Date.now()}`
+      uploads.set(uploadId, { name, table })
+      return { uploadId, name, table: { id: table.id, title: table.title, columns: table.columns, rows: table.rows.length },
+        problems: validateTable(table), findings: sumFindings(table).map((f) => f.text) }
     },
     'POST /api/import/report': async ({ uploadId, mapping, expected, date, except }) => {
       const u = uploads.get(uploadId)

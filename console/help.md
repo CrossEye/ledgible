@@ -90,6 +90,22 @@ It also lists the accounts that are new, removed or changed since the
 previous version, so you can see the change before you save.
 
 
+### Transcribed tables ### {#tables}
+
+A table from a document (a levy sheet, a summary from the budget book) can
+be added as it is printed. Upload it in the site's table format, or as a
+spreadsheet whose first row has the headings, each column of figures marked
+with its kind in brackets: `2026-27 Proposed [proposed]`. The kinds are
+actual, current, proposed, change, percent and count. A row labeled Total is
+the total.
+
+The console checks that every subtotal and total adds up. A printed table
+that does not add up is kept as printed: say why in a note on the table or
+in the checks ledger, never by changing a figure. Once approved, the table
+appears on the site from the date given; a new upload with the same id
+replaces it.
+
+
 ### Documents ### {#documents}
 
 Every kind of step can cite documents: minutes, legal notices, results, the

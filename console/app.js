@@ -398,6 +398,42 @@ const uploadPanel = (state, onChange) => {
   return { node, showReport }
 }
 
+// The table panel: choose a transcribed table (JSON in the schema, or a
+// sheet whose headings carry their kinds, "2026-27 [proposed]"), see what
+// it holds and what does not add up. state.upload = { uploadId }.
+const tablePanel = (state, onChange) => {
+  const status = el('div', { class: 'upload-status' })
+  const fileInput = el('input', { type: 'file', accept: '.json,.csv,.xlsx', id: 'table-file' })
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0]
+    if (!file) return
+    status.replaceChildren(el('p', { class: 'meta' }, 'Reading…'))
+    const r = await api('/api/import/table', { name: file.name, b64: await toBase64(file) })
+    if (r.problems && !r.table) {
+      status.replaceChildren(el('ul', { class: 'problems' }, r.problems.map((p) => el('li', {}, p))))
+      state.upload = null
+      onChange()
+      return
+    }
+    state.upload = { uploadId: r.uploadId, id: r.table.id, title: r.table.title }
+    const named = (key, label, hint) => {
+      const box = el('input', { type: 'text', id: `table-${key}`, value: r.table[key], oninput: () => { state.upload[key] = box.value.trim(); onChange() } })
+      return el('div', { class: 'field' }, el('label', { for: `table-${key}` }, label, hint ? el('span', { class: 'hint' }, hint) : null), box)
+    }
+    status.replaceChildren(
+      named('title', 'Title, as printed'),
+      named('id', 'Short name (id)', 'Lowercase words joined by hyphens. To replace a table already on the site, use its id.'),
+      el('ul', { class: 'facts' },
+        el('li', {}, `${r.table.rows} rows; columns: ${r.table.columns.map((c) => `${c.title}${c.kind ? ` (${c.kind})` : ''}`).join(', ')}`),
+        r.findings.length ? el('li', {}, `${r.findings.length} ${r.findings.length === 1 ? 'sum does' : 'sums do'} not add up; see the warnings below. Keep the figures as printed, and say why in a note or a check.`)
+          : el('li', {}, 'Every subtotal and total adds up.')))
+    onChange()
+  })
+  const node = el('div', { class: 'upload' },
+    el('label', { for: 'table-file', class: 'upload-label' }, 'The transcribed table (JSON, CSV or Excel)', help('upload-table')), fileInput, status)
+  return { node, showReport: () => {} }
+}
+
 // Form answers; document rows (doc-title, doc-url pairs) become answers.documents.
 const answersOf = (f) => {
   const data = new FormData(f)
@@ -432,7 +468,7 @@ const form = async (type, opts = {}) => {
   const problems = el('ul', { class: 'problems', 'aria-live': 'polite' })
   const warnings = el('ul', { class: 'warnings', 'aria-live': 'polite' })
   const preview = el('p', { class: 'banner-text' })
-  const panel = t.upload ? uploadPanel(state, () => check()) : null
+  const panel = t.upload === 'table' ? tablePanel(state, () => check()) : t.upload ? uploadPanel(state, () => check()) : null
   const f = el('form', { novalidate: true }, panel?.node, t.questions.map((q) => input(q, type)),
     t.noBanner || fixing ? '' : el('div', { class: 'draft' }, el('h3', {}, 'The banner this would post'), preview),
     problems, warnings,
@@ -458,7 +494,7 @@ const form = async (type, opts = {}) => {
     showRules()
     const answers = answersOf(f)
     const d = await api('/api/check', { type, answers, upload: state.upload, eventId: fixing?.id })
-    if (panel) panel.showReport(state.upload ? await api('/api/import/report', { ...state.upload, expected: answers.expected, date: answers.date, except: fixing ? [fixing.version?.stage].filter(Boolean) : [] }) : null)
+    if (panel && t.upload !== 'table') panel.showReport(state.upload ? await api('/api/import/report', { ...state.upload, expected: answers.expected, date: answers.date, except: fixing ? [fixing.version?.stage].filter(Boolean) : [] }) : null)
     problems.replaceChildren(...(d.problems ?? []).map((p) => el('li', {}, p)))
     warnings.replaceChildren(...(d.warnings ?? []).map((p) => el('li', {}, 'Please check: ', p)))
     preview.textContent = d.banner ?? '(Answer the questions to see it.)'

@@ -176,6 +176,49 @@ ${body}
 </figure>`
 }
 
+// ---------- tables from sheets ----------
+
+// A table from a sheet (a grid of rows): the first non-empty row is the
+// heading. A heading may end with its column kind in brackets ("2026-27
+// Proposed [proposed]"); a column headed "type" gives row types; a row
+// whose first cell is "Total" is a total. Numbers are read as numbers
+// ("$1,234", "(1,234)" and "4.5%" too); empty cells are null.
+const toNumber = (v) => {
+  if (typeof v === 'number') return v
+  let s = String(v ?? '').trim().replace(/[$,\s]/g, '').replace(/%$/, '')
+  if (s === '' || s === '-' || s === '–') return null
+  const neg = /^\(.*\)$/.test(s)
+  if (neg) s = s.slice(1, -1)
+  return /^-?\d+(\.\d+)?$/.test(s) ? (neg ? -1 : 1) * Number(s) : undefined
+}
+const keyOf = (title, i) => (i === 0 ? 'label' : title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `col${i}`)
+
+export const gridTable = (grid, { id, title } = {}) => {
+  const rows = grid.filter((r) => r.some((v) => String(v ?? '').trim() !== ''))
+  const [head, ...body] = rows
+  const typeAt = head.findIndex((h) => String(h).trim().toLowerCase() === 'type')
+  const columns = head.map((h, i) => {
+    const m = String(h ?? '').trim().match(/^(.*?)\s*\[(\w+)\]$/)
+    return { key: keyOf(m ? m[1] : String(h ?? '').trim(), i), title: m ? m[1] : String(h ?? '').trim(), ...(m ? { kind: m[2] } : {}) }
+  }).filter((_, i) => i !== typeAt)
+  const keys = new Set()
+  for (const c of columns) { while (keys.has(c.key)) c.key += '-2'; keys.add(c.key) }
+  const cells = (r) => r.filter((_, i) => i !== typeAt)
+  return {
+    id, title,
+    columns,
+    rows: body.map((r) => {
+      const row = Object.fromEntries(columns.map((c, i) => {
+        const v = cells(r)[i]
+        const n = toNumber(v)
+        return [c.key, c.kind ? (n === undefined ? v : n) : i === 0 ? String(v ?? '').trim() : n ?? (String(v ?? '').trim() || null)]
+      }))
+      const type = typeAt >= 0 ? String(r[typeAt] ?? '').trim() : /^total\b/i.test(row.label) ? 'total' : ''
+      return type && type !== 'item' ? { ...row, type } : row
+    }),
+  }
+}
+
 // ---------- downloads ----------
 
 const csvCell = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))

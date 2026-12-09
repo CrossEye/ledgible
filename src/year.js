@@ -124,6 +124,23 @@ export const publishedOnly = (y) => {
 // A corrected step gives way to its correction.
 export const withoutReplaced = (y) => ({ ...y, events: (y.events ?? []).filter((e) => !(y.events ?? []).some((f) => f.replaces === e.id)) })
 
+// Tables uploaded through the console (data/tables-uploaded.json:
+// { "uploads": [{ "set", "table", "event" }] }) join their sets once their
+// event counts (published, for the public site): a table with an id already
+// in the set takes its place, later uploads after earlier ones.
+export const withUploads = (y) => {
+  const live = new Set((y.events ?? []).map((e) => e.id))
+  const tables = Object.fromEntries(Object.entries(y.tables ?? {}).map(([k, v]) => [k, [...v]]))
+  for (const u of y.uploads ?? []) {
+    if (!live.has(u.event)) continue
+    const list = (tables[u.set] ??= [])
+    const i = list.findIndex((t) => t.id === u.table.id)
+    if (i >= 0) list[i] = u.table
+    else list.push(u.table)
+  }
+  return { ...y, tables }
+}
+
 // The date a transcribed table became public: its own date, or its stage's
 // (a version or step of the year). A table naming a stage the year does not
 // have stops the build, so a table never shows before its time.

@@ -2,20 +2,50 @@
   "format": 1,
   "types": {
     "version": {
-      "use": "version", "label": "New version",
+      "use": "version",
+      "label": "New version",
       "kinds": {
-        "proposed": { "option": "Proposed", "short": "Proposed", "label": "Proposed budget", "banner": "the budget was proposed at {total}", "timeline": "The budget was proposed at {total}." },
-        "adopted": { "option": "Adopted", "short": "Adopted", "label": "Adopted budget", "banner": "the budget was adopted at {total}", "timeline": "The budget was adopted at {total}.", "checkAmount": true }
+        "proposed": {
+          "option": "Proposed",
+          "short": "Proposed",
+          "label": "Proposed budget",
+          "banner": "the budget was proposed at {total}",
+          "timeline": "The budget was proposed at {total}."
+        },
+        "adopted": {
+          "option": "Adopted",
+          "short": "Adopted",
+          "label": "Adopted budget",
+          "banner": "the budget was adopted at {total}",
+          "timeline": "The budget was adopted at {total}.",
+          "checkAmount": true
+        }
       },
       "banner": "On {date}, {what}.",
       "amountMismatch": "This adds up to {total}, not the {amount} set."
     },
     "cap": {
-      "use": "amount", "label": "Council sets a cap",
+      "use": "amount",
+      "label": "Council sets a cap",
       "banner": "On {date}, the Council set a cap of {amount}.",
       "timeline": "The Council{voted} a cap of {amount}{reduction}.",
-      "voted": " voted {yes} to {no} to set", "set": " set", "reduction": ", {reduction} less",
-      "idPrefix": "cap", "step": { "short": "Cap, {date}", "label": "Cap set by the Council" }
+      "voted": " voted {yes} to {no} to set",
+      "set": " set",
+      "reduction": ", {reduction} less",
+      "idPrefix": "cap",
+      "step": {
+        "short": "Cap, {date}",
+        "label": "Cap set by the Council"
+      }
+    },
+    "tbl": {
+      "use": "table",
+      "label": "Add a transcribed table",
+      "sets": {
+        "book": {
+          "option": "The budget book"
+        }
+      }
     }
   }
 }

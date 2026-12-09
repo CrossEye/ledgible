@@ -57,3 +57,33 @@ test('a version from a spreadsheet, checked against the amount set', () => withY
     assert.doesNotMatch(await readFile(join(out, 'index.html'), 'utf8'), /\$2,140/)
   } finally { await rm(out, { recursive: true, force: true }) }
 }))
+
+test('an uploaded table waits for approval, then takes the place of one with its id', () => withYear(async (dir, year) => {
+  const { gridTable } = await import('../src/tables.js')
+  const table = gridTable([['Department', '2027-28 [proposed]'], ['Roads', '1700'], ['Library', '300'], ['Total', '2100']], { id: 'by-department', title: 'Revised by department' })
+  const r = await year.record({ type: 'tbl', answers: { date: '2027-05-20', set: 'book', documents: [{ title: 'Revision', url: 'https://tiny.example/rev.pdf' }] }, by: 'Clerk', upload: { table } })
+  assert.deepEqual(r.event.warnings, ['total "Total" 2027-28 is 2100, but its rows add to 2000'])
+  assert.deepEqual(r.event.table, { set: 'book', id: 'by-department' })
+  const bad = await year.record({ type: 'tbl', answers: { date: '2027-05-20', set: 'book' }, by: 'Clerk', upload: { table: { ...table, id: 'Bad' } } })
+  assert.deepEqual(bad.problems, ['table Bad: the id must be kebab-case'])
+  const out = await mkdtemp(join(tmpdir(), 'ledgible-site-'))
+  const title = async (published) => {
+    await build(tiny, { data: dir, out, today: '2027-06-01', published })
+    return (await readFile(join(out, 'changes', 'index.html'), 'utf8')).match(/<span class="t-title">([^<]*)<\/span>/)?.[1]
+  }
+  try {
+    // The page names its own title for the table ("By department"); the
+    // revised one has different rows.
+    assert.equal(await title(false), 'By department')
+    const csvOf = async () => (await readFile(join(out, (await readFile(join(out, 'changes', 'index.html'), 'utf8')).match(/href="\.\.\/(downloads\/tables\/[^"]+\.csv)"/)[1]), 'utf8'))
+    await build(tiny, { data: dir, out, today: '2027-06-01' })
+    assert.match(await csvOf(), /Roads,1700/)
+    await build(tiny, { data: dir, out, today: '2027-06-01', published: true })
+    assert.match(await csvOf(), /Roads,1500,1600/)
+    const p = await year.prepare({ by: 'Clerk' })
+    await year.approve({ updateId: p.update.id, by: 'Ann' })
+    await year.approve({ updateId: p.update.id, by: 'Bob' })
+    await build(tiny, { data: dir, out, today: '2027-06-01', published: true })
+    assert.match(await csvOf(), /Roads,1700/)
+  } finally { await rm(out, { recursive: true, force: true }) }
+}))

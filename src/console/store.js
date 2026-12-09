@@ -22,6 +22,7 @@
 import { planStatus, planYear } from '../calendar.js'
 import { linkList, relevant, validate } from '../events.js'
 import { report } from '../import.js'
+import { sumFindings, validateTable } from '../tables.js'
 import { amountsAt } from '../components.js'
 import { approvalBlock, approversFor, describe, evaluate, may, ruleFor } from '../workflow.js'
 import { accountTest, assemble, baseId, parseCsv, settle, total, WAITING } from '../year.js'
@@ -109,7 +110,9 @@ export const store = (files, instance) => {
       previousParts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v / 100)])),
       amount: lastAmount ? Math.round(lastAmount.total / 100) : null,
     }
-    if (t?.upload && upload?.grid) {
+    if (t?.upload === 'table' && upload?.table) {
+      ctx.table = { table: upload.table, problems: validateTable(upload.table), findings: sumFindings(upload.table) }
+    } else if (t?.upload && upload?.grid) {
       ctx.report = await uploadReport(upload.grid, upload.mapping, answers.expected, except, answers.date)
       ctx.hasPrevious = ctx.report.hasPrevious
     }
@@ -176,9 +179,20 @@ export const store = (files, instance) => {
     await writeJson('year.json', y)
   }
 
+  // A table is kept with its event until approved (year.js withUploads).
+  const saveTable = async (answers, upload, eventId) => {
+    const doc = linkList(answers.documents)[0]
+    const table = { ...upload.table, date: answers.date, ...(doc && !upload.table.source ? { source: { doc: doc.title, url: doc.url } } : {}) }
+    const u = await readJson('tables-uploaded.json', { uploads: [] })
+    u.uploads = [...u.uploads.filter((x) => x.event !== eventId), { set: answers.set, table, event: eventId }]
+    await writeJson('tables-uploaded.json', u)
+    return { set: answers.set, id: table.id }
+  }
+
   const savedIds = (e) => [e?.version?.stage, e?.step].filter(Boolean)
   const saveFigures = async (t, answers, upload, eventId) => ({
-    ...(t.upload ? { version: await saveVersion(t, answers, upload, eventId) } : {}),
+    ...(t.upload === 'table' ? { table: await saveTable(answers, upload, eventId) } : {}),
+    ...(t.upload && t.upload !== 'table' ? { version: await saveVersion(t, answers, upload, eventId) } : {}),
     ...(t.kind === 'amount' ? { step: await saveAmount(t, answers, eventId) } : {}),
   })
 
@@ -202,6 +216,7 @@ export const store = (files, instance) => {
   // A saved version's own figures, as an upload: correcting other answers
   // (documents, the explanation) does not need the spreadsheet again.
   const savedUpload = async (e) => {
+    if (e.table) return { table: (await readJson('tables-uploaded.json', { uploads: [] })).uploads.find((u) => u.event === e.id)?.table ?? null }
     if (!e.version?.file) return null
     const grid = await instance.readGrid(e.version.file, await files.read(e.version.file))
     return { grid, mapping: { header: 0, account: 0, description: 1, amount: 2 } }

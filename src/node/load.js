@@ -68,7 +68,8 @@ export const loadYear = async (dataDir, ledgers = {}) => {
   const events = await json(join(dataDir, 'events.json'), [])
   const banner = await json(join(dataDir, 'banner.json'), null)
   const checks = checkLedger(await json(join(dataDir, 'checks.json'), { checks: [] }), join(dataDir, 'checks.json'))
-  return { year: { ...assemble(config, files, ledger), events, tables: await loadTables(join(dataDir, 'tables')), checks }, banner }
+  const uploads = (await json(join(dataDir, 'tables-uploaded.json'), { uploads: [] })).uploads
+  return { year: { ...assemble(config, files, ledger), events, tables: await loadTables(join(dataDir, 'tables')), uploads, checks }, banner }
 }
 
 // The year's transcribed tables, by set: { set: [table, ...] }, checked.

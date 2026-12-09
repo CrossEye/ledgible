@@ -29,7 +29,7 @@ import { esc, longDate, yearLabel } from './format.js'
 import { tableCsv } from './tables.js'
 import { registries, renderBody } from './page.js'
 import { fill, html, relink } from './template.js'
-import { csvExport, NOW, publishedOnly, settle, viewYear, withoutReplaced } from './year.js'
+import { csvExport, NOW, publishedOnly, settle, viewYear, withoutReplaced, withUploads } from './year.js'
 import { variantDepth } from './categories.js'
 
 export const pagePath = (slug) => (slug === 'index' ? '' : `${slug}/`)
@@ -46,7 +46,7 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
   const depth = variantDepth(vc)
   const reg = registries(extra)
   const some = published ? publishedOnly(year) : settle(year)
-  const all = withoutReplaced(some)
+  const all = withUploads(withoutReplaced(some))
   // The published site is archived at each publish; dated snapshots listed
   // in the year are reconstructions (a replay or a demo).
   const snapshots = published ? [] : all.snapshots ?? []

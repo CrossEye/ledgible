@@ -11,6 +11,7 @@
 //   referendum     a vote's result
 //   meeting        a hearing or town meeting: a step, no new figures
 //   announcement   a meeting or vote that is coming
+//   table          a transcribed table (tables.js), from a file
 //   document       documents added to the year's list on their own (a
 //                  link, or a file uploaded to the year), optionally tied
 //                  to a stage
@@ -349,7 +350,27 @@ const document = (w, docs) => ({
   timeline: () => null,
 })
 
-const KINDS = { referendum, version, amount, meeting, announcement, document }
+// table: { label, sets: { id: { option } } }. The console reads the file
+// (a table as JSON, or a sheet: tables.js gridTable) and passes the table
+// and its checks in ctx.table; shape problems block saving, sums that do
+// not add up are warnings. Once approved, the table joins its set (a newer
+// one with the same id takes its place) from the date given.
+const tableKind = (w, docs) => ({
+  kind: 'table',
+  upload: 'table',
+  noBanner: true,
+  questions: [
+    { id: 'date', label: label(w, 'date', 'Date the table was made public (the meeting or document it comes from)'), kind: 'date' },
+    { id: 'set', label: label(w, 'set', 'Which group of tables does it belong to?'), kind: 'choice', options: options(w.sets ?? {}) },
+    { ...docs, label: label(w, 'documents', 'The document it was transcribed from') },
+  ],
+  check: (a, ctx = {}) => (!ctx.table ? ['Choose the table file first.'] : ctx.table.problems),
+  warn: (a, ctx = {}) => (ctx.table?.findings ?? []).map((f) => f.text.replace(/^table [^:]+: /, '')),
+  banner: () => null,
+  timeline: () => null,
+})
+
+const KINDS = { referendum, version, amount, meeting, announcement, document, table: tableKind }
 
 // ---------- an instance's types ----------
 
