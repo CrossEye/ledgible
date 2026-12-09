@@ -74,7 +74,13 @@ node tools/check-tables.mjs <instance>                # table sums not yet accou
 node tools/compare-figures.mjs <reference> <built>    # every figure of one site on another
 node tools/check-static.mjs <built site>              # links, accessibility, narrow screens
 node tools/merge-versions.mjs <folder>                # dated page versions into one page
+node tools/new-instance.mjs <folder> --name ... --year 2027-28   # a starter instance
+node tools/workbench.mjs <instance> workflow|calendar|components  # edit configuration
+node tools/validate-tables.mjs <file.json>            # check transcribed tables
+node tools/theme-from-site.mjs <address>              # a theme from the body's own site
 ```
+
+To transcribe printed tables, start from [the brief][tr].
 
 
 
@@ -85,3 +91,5 @@ A lens over ruled lines: a ledger made legible. `brand/` has the mark at
 every size (SVG, following the light or dark color scheme, with light and
 dark versions; PNG at 16 to 512 px; `favicon.ico`). Below 48 px use the
 simpler drawings (`ledgible-32.svg`, `ledgible-16.svg`).
+
+[tr]: docs/transcription.md
