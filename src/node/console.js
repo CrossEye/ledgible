@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// The budget console, local version (no sign-in yet; Phase 7): record an
-// event, see the banner it would post, post it, prepare and approve updates,
-// and preview the site. The work on the year folder is in console/store.js;
-// this file is the web side.
+// The budget console, local version (no sign-in: it acts as whoever its
+// page says): record an event, see the banner it would post, post it,
+// prepare and approve updates, and preview the site. The requests are
+// handled by console/api.js (shared with the hosted console), the work on
+// the year folder by console/store.js; this file is the local web side.
 //
 //   node <ledgible>/src/node/console.js [instance] [--data work/practice]
 //        [--port 8760] [--open] [--demo demo/2025-26.json]
@@ -25,13 +26,11 @@ import { access, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/pro
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { exec } from 'node:child_process'
 import { marked } from 'marked'
-import { guessMapping } from '../import.js'
-import { gridTable, sumFindings, validateTable } from '../tables.js'
-import { headerKey, pendingEvents, wordingWarnings } from '../console/store.js'
-import { may } from '../workflow.js'
-import { accountTest } from '../year.js'
+import { consoleApi, memoryUploads } from '../console/api.js'
+import { store } from '../console/store.js'
 import { build } from './build.js'
-import { consoleConfig, openYear } from './instance.js'
+import { localFolder } from './files.js'
+import { consoleConfig } from './instance.js'
 import { FRAMEWORK } from './load.js'
 import { isMain } from './main.js'
 import { manualText } from './manual.js'
@@ -73,7 +72,6 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
   const ARCHIVE = `${PUBLISHED}-archive`
   const DEMO = demo
   const cfg = await consoleConfig(instance)
-  const isAccount = accountTest(cfg.ledger)
   const UIS = [join(instance, 'console'), join(FRAMEWORK, 'console')]
 
   if (!(await exists(DATA))) {
@@ -82,7 +80,8 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
     await cp(start, DATA, { recursive: true })
     console.log(`Started a practice copy of the year in ${DATA}`)
   }
-  const year = await openYear(instance, DATA, cfg)
+  const files = localFolder(DATA)
+  const year = store(files, cfg)
 
   // Today: the real date, or in a demo the date the presenter sets. Steps,
   // approvals and banners are stamped with it, and the site is built as of it.
@@ -101,54 +100,40 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
     return new Date(`${demoToday}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00${zone}`).toISOString()
   }
 
-  // Uploaded spreadsheets, kept in memory until saved: id -> { name, grid }.
-  const uploads = new Map()
-  const withGrid = (upload) => {
-    if (!upload?.uploadId || !uploads.has(upload.uploadId)) return null
-    const u = uploads.get(upload.uploadId)
-    // A table's id and title as the person gave them in the form.
-    return u.table ? { ...upload, table: { ...u.table, ...(upload.id ? { id: upload.id } : {}), ...(upload.title ? { title: upload.title } : {}) } } : { ...upload, ...u }
-  }
-
-  // Rebuild the preview. A failure is kept and shown, not thrown: the
-  // console stays usable, and the person sees what went wrong.
-  let buildError = null
-  const rebuild = async () => {
-    try {
-      await build(instance, { data: DATA, out: PREVIEW, today: today() })
-      buildError = null
-    } catch (e) {
-      const unknown = String(e.message ?? e).match(/^stage (\S+) is not known/)
-      buildError = unknown
-        ? `The site's text refers to a version of the budget ("${unknown[1]}") that has not been entered yet.`
-        : String(e.message ?? e)
-      console.error(`Preview not built: ${buildError}`)
-    }
-  }
+  // The site's side, on disk: the preview in work/preview, the published
+  // site in work/published, a frozen copy at each publish in
+  // work/published-archive. A preview that fails is reported, not thrown:
+  // the console stays usable, and the person sees what went wrong.
   const buildPublished = () => build(instance, { data: DATA, out: PUBLISHED, published: true, today: today() })
-  // Rebuild the published site as it stands (approved steps, current banner).
-  const republish = () => buildPublished().catch((e) => console.error(`Published site not built: ${e.message}`))
-  // Build the published site from approved events only, and keep a copy.
-  const publish = async (update) => {
-    await buildPublished()
-    const name = update.approvedAt.replace(/[:.]/g, '-').slice(0, 16)
-    await cp(PUBLISHED, join(ARCHIVE, name), { recursive: true })
-    return name
-  }
-
-  // Event types without their functions, for the form; the stage
-  // question's options are the year's stages.
-  const publicTypes = async () => {
-    const y = await year.readYear()
-    const stages = y.stages.filter((s) => !s.history).map((s) => [s.id, s.label])
-    return Object.fromEntries(Object.entries(cfg.types).map(([id, t]) => [id, { label: t.label, kind: t.kind, upload: t.upload ?? false, noBanner: !!t.noBanner,
-      // With no versions yet, there is nothing to tie a document to.
-      questions: t.questions.filter((q) => q.kind !== 'stage' || stages.length).map((q) => (q.kind === 'stage' ? { ...q, kind: 'choice', options: stages } : q)) }]))
+  const site = {
+    rebuild: async () => {
+      try {
+        await build(instance, { data: DATA, out: PREVIEW, today: today() })
+        return null
+      } catch (e) {
+        const unknown = String(e.message ?? e).match(/^stage (\S+) is not known/)
+        const error = unknown
+          ? `The site's text refers to a version of the budget ("${unknown[1]}") that has not been entered yet.`
+          : String(e.message ?? e)
+        console.error(`Preview not built: ${error}`)
+        return error
+      }
+    },
+    // The published site as it stands (approved steps, current banner).
+    republish: () => buildPublished().catch((e) => console.error(`Published site not built: ${e.message}`)),
+    // From approved events only, keeping a copy.
+    publish: async (update) => {
+      await buildPublished()
+      const name = update.approvedAt.replace(/[:.]/g, '-').slice(0, 16)
+      await cp(PUBLISHED, join(ARCHIVE, name), { recursive: true })
+      return name
+    },
+    status: async () => ({ archived: await readdir(ARCHIVE).catch(() => []), published: await exists(join(PUBLISHED, 'index.html')) }),
   }
 
   // The help buttons' texts: the framework's, the instance's console
   // texts, and each type's and question's help from events.json.
-  const helpTexts = async () => {
+  const help = async () => {
     const base = JSON.parse(await readFile(join(FRAMEWORK, 'console', 'help.json'), 'utf8'))
     const own = await readFile(join(instance, 'console', 'help.json'), 'utf8').then(JSON.parse, () => ({}))
     const types = Object.fromEntries(Object.entries(cfg.types).filter(([, t]) => t.help).map(([id, t]) => [`type:${id}`, t.help]))
@@ -156,14 +141,11 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
     return { ...base, ...types, ...questions, ...own }
   }
 
-  // What each person may do today.
-  const people = () => ({
-    people: cfg.people.people.map((p) => ({ name: p.name, title: p.title,
-      may: Object.fromEntries(['record', 'prepare', 'wording', 'banner', 'correct'].map((a) => [a, may(cfg.workflow, cfg.people, p.name, a, today()).ok])) })),
-    calendarSource: cfg.calendar?.source ?? null,
-  })
+  const uploads = memoryUploads()
+  const api = consoleApi({ year, files, cfg, uploads, site, help, today, stamp })
 
-  const routes = {
+  // The demo's own routes: its date, and starting over.
+  const demoRoutes = {
     'GET /api/demo': async () => (DEMO ? { enabled: true, today: today() } : { status: 404, enabled: false }),
     'GET /api/today': async () => ({ today: today(), demo: !!DEMO }),
     'POST /api/today': async ({ date }) => {
@@ -172,28 +154,9 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
       demoToday = date
       dayStarted = Date.now()
       await writeFile(TODAY_FILE, JSON.stringify({ today: date }))
-      await rebuild()
-      await republish()
+      await api.rebuild()
+      await site.republish()
       return { today: date }
-    },
-    'GET /api/site': async () => ({ name: cfg.site.name }),
-    'GET /api/help': helpTexts,
-    'GET /api/documents': async () => year.documents(),
-    // A file for a document: kept in the year's files/ folder, linked as
-    // files/<name> (not documents/, which is the Documents page's folder).
-    'POST /api/documents/upload': async ({ name, b64 }) => {
-      const safe = String(name ?? '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '')
-      if (!safe || !/\.[a-z0-9]+$/i.test(safe)) return { status: 400, problems: ['The file needs a name with an extension, like minutes.pdf.'] }
-      await mkdir(join(DATA, 'files'), { recursive: true })
-      await writeFile(join(DATA, 'files', safe), Buffer.from(b64, 'base64'))
-      return { url: `files/${safe}`, title: name }
-    },
-    'GET /api/calendar': async () => year.calendar(),
-    'POST /api/calendar/setup': async ({ by, keys }) => {
-      const r = await year.setupYear({ by, keys, date: today(), at: stamp() })
-      if (r.problems) return { status: 400, ...r }
-      await rebuild()
-      return r
     },
     'POST /api/demo/reset': async () => {
       if (!DEMO) return { status: 404, problems: ['The console was not started for a demo.'] }
@@ -205,115 +168,9 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
       uploads.clear()
       demoToday = script.scenes[0].date
       await writeFile(TODAY_FILE, JSON.stringify({ today: demoToday }))
-      await rebuild()
+      await api.rebuild()
       await buildPublished()
       return { reset: true }
-    },
-    'GET /api/types': publicTypes,
-    'GET /api/events': async () => ({ events: await year.events(), banner: await year.banner(), buildError }),
-    'GET /api/people': async () => people(),
-    'GET /api/updates': async () => {
-      const events = (await year.events()).map((e) => ({ ...e, wordingWarnings: e.edited ? wordingWarnings(e) : [] }))
-      const updates = await year.updates()
-      const open = updates.find((u) => u.status === 'awaiting') ?? null
-      const archived = await readdir(ARCHIVE).catch(() => [])
-      return { pending: pendingEvents(events), open, approvers: open ? await year.approvers(open) : null,
-        history: updates.filter((u) => u.status !== 'awaiting').reverse(), events, archived,
-        published: await exists(join(PUBLISHED, 'index.html')) }
-    },
-    'POST /api/updates/prepare': async ({ by, note }) => {
-      const r = await year.prepare({ by, note, at: stamp() })
-      return r.problems ? { status: 400, ...r } : r
-    },
-    'POST /api/updates/approve': async ({ updateId, by }) => {
-      const r = await year.approve({ updateId, by, at: stamp() })
-      if (r.problems) return { status: 400, ...r }
-      if (r.published) {
-        r.archive = await publish(r.update)
-        await rebuild()
-      }
-      return r
-    },
-    'POST /api/wording': async ({ eventId, by, text }) => {
-      const r = await year.editWording({ eventId, by, text, at: stamp() })
-      if (r.problems) return { status: 400, ...r }
-      await rebuild()
-      return r
-    },
-    'POST /api/updates/send-back': async ({ updateId, by, comment }) => {
-      const r = await year.sendBack({ updateId, by, comment, at: stamp() })
-      return r.problems ? { status: 400, ...r } : r
-    },
-    'POST /api/check': async ({ type, answers, upload, eventId }) => {
-      const { problems, warnings, banner } = eventId
-        ? await year.draftCorrection(eventId, answers, withGrid(upload))
-        : await year.draft(type, answers, withGrid(upload))
-      return { problems, warnings, banner }
-    },
-    'POST /api/events': async ({ type, answers, by, upload, plan }) => {
-      const r = await year.record({ type, answers, by, upload: withGrid(upload), at: stamp(), plan })
-      if (r.problems) return { status: 400, problems: r.problems }
-      if (upload?.uploadId) uploads.delete(upload.uploadId)
-      await rebuild()
-      return r
-    },
-    'POST /api/events/correct': async ({ eventId, answers, by, upload }) => {
-      const r = await year.correct({ eventId, answers, by, upload: withGrid(upload), at: stamp() })
-      if (r.problems) return { status: 400, problems: r.problems }
-      if (upload?.uploadId) uploads.delete(upload.uploadId)
-      await rebuild()
-      return r
-    },
-    'POST /api/import/read': async ({ name, b64 }) => {
-      const grid = await cfg.readGrid(name, Buffer.from(b64, 'base64'))
-      const guess = guessMapping(grid, isAccount)
-      if (!guess) return { status: 400, problems: [`No column of account numbers${cfg.ledger.example ? ` (like ${cfg.ledger.example})` : ''} was found in this file.`] }
-      // A file laid out like one seen before uses the mapping chosen then.
-      const remembered = (await year.profiles())[headerKey(grid, guess)]
-      const mapping = remembered ? { ...guess, ...remembered } : guess
-      const uploadId = `u${Date.now()}`
-      uploads.set(uploadId, { name, grid })
-      const width = Math.max(...grid.map((r) => r.length))
-      const label = (c) => (guess.header >= 0 && String(grid[guess.header][c] ?? '').trim()) || `Column ${c + 1}`
-      return { uploadId, name, mapping, remembered: !!remembered, columns: Array.from({ length: width }, (_, c) => ({ col: c, label: label(c) })),
-        sample: grid.slice(0, 14).map((r) => r.map((v) => String(v ?? ''))) }
-    },
-    // A transcribed table: JSON in the schema (tables.js), or a sheet read by
-    // gridTable. Its id and title come from the file, or are given.
-    'POST /api/import/table': async ({ name, b64, id, title }) => {
-      const buffer = Buffer.from(b64, 'base64')
-      let table
-      try {
-        table = /\.json$/i.test(name)
-          ? JSON.parse(buffer.toString('utf8'))
-          : gridTable(await cfg.readGrid(name, buffer), {})
-      } catch (e) { return { status: 400, problems: [`The file could not be read: ${e.message}`] } }
-      if (table.tables) table = table.tables[0]
-      const base = name.replace(/\.[a-z0-9]+$/i, '')
-      table = { ...table, id: id || table.id || base.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), title: title || table.title || base }
-      const uploadId = `t${Date.now()}`
-      uploads.set(uploadId, { name, table })
-      return { uploadId, name, table: { id: table.id, title: table.title, columns: table.columns, rows: table.rows.length },
-        problems: validateTable(table), findings: sumFindings(table).map((f) => f.text) }
-    },
-    'POST /api/import/report': async ({ uploadId, mapping, expected, date, except }) => {
-      const u = uploads.get(uploadId)
-      if (!u) return { status: 404, problems: ['The file is no longer loaded. Please choose it again.'] }
-      return year.uploadReport(u.grid, mapping, expected, except, date || undefined)
-    },
-    // A banner is posted without approval: on the published site at once.
-    'POST /api/banner': async ({ eventId, by }) => {
-      const r = await year.postBanner(eventId, by, stamp())
-      if (r.problems) return { status: 400, ...r }
-      await rebuild()
-      await republish()
-      return r
-    },
-    'POST /api/banner/remove': async () => {
-      await year.removeBanner()
-      await rebuild()
-      await republish()
-      return { removed: true }
     },
   }
 
@@ -349,10 +206,16 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost')
-      const route = routes[`${req.method} ${url.pathname}`]
-      if (route) {
-        const result = await route(req.method === 'POST' ? await body(req) : {})
+      const key = `${req.method} ${url.pathname}`
+      if (demoRoutes[key]) {
+        const result = await demoRoutes[key](req.method === 'POST' ? await body(req) : {})
         return json(res, result.status ?? 200, result)
+      }
+      if (url.pathname.startsWith('/api/')) {
+        // Locally, the console acts as whoever its page says (no sign-in).
+        const who = decodeURIComponent(req.headers['x-ledgible-as'] ?? '') || null
+        const r = await api({ method: req.method, path: url.pathname, body: req.method === 'POST' ? await body(req) : {}, who })
+        return r ? json(res, r.status, r.body) : json(res, 404, { problems: ['No such request.'] })
       }
       if (url.pathname === '/help.html') {
         res.writeHead(200, { 'content-type': MIME['.html'] })
@@ -368,8 +231,8 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
     }
   })
 
-  await rebuild()
-  if (!(await exists(join(PUBLISHED, 'index.html')))) await republish()
+  await api.rebuild()
+  if (!(await exists(join(PUBLISHED, 'index.html')))) await site.republish()
   await new Promise((ok) => server.listen(port, ok))
   const url = `http://localhost:${port}/`
   console.log(`Budget console: ${url}  (data: ${DATA})`)

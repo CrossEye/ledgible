@@ -13,8 +13,11 @@ const who = document.getElementById('who')
 const AS = new URLSearchParams(location.search).get('as')
 who.addEventListener('change', () => { if (!AS) localStorage.setItem('who', who.value); home() })
 
+// The person chosen above goes with every request. The local console acts
+// as that person; a hosted one ignores it and uses the person signed in.
 const api = async (path, data) => {
-  const res = await fetch(path, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : {})
+  const headers = { 'x-ledgible-as': encodeURIComponent(who.value ?? '') }
+  const res = await fetch(path, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers })
   return res.json()
 }
 
