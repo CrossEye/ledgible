@@ -1,11 +1,14 @@
 // The store's view of a year folder: a few async operations on paths
-// relative to it. A local folder now; a GitHub repository later (Phase 7)
-// implements the same interface.
+// relative to it. A local folder here; ../github-files.js implements the
+// same interface on a GitHub repository.
 //
 //   read(path)          Buffer, or null if there is no such file
 //   write(path, data)   string or Buffer; folders are made as needed
 //   remove(path)
 //   list(dir)           names in a folder ([] if none)
+//   commit(opts)        sends what was written as one change (a local
+//                       folder has nothing to send: writes are immediate)
+//   discard()           drops what was written and not sent
 
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -19,4 +22,6 @@ export const localFolder = (dir) => ({
   },
   remove: (p) => rm(join(dir, p), { force: true }),
   list: (p = '.') => readdir(join(dir, p)).catch(() => []),
+  commit: async () => null,
+  discard: () => {},
 })
