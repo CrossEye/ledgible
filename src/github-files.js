@@ -7,6 +7,10 @@
 //   token     a string, or a function returning one (or a promise of one),
 //             asked for before every request, so it may renew itself
 //   dir       the year folder in the repository ('' for its root)
+//   cache     optional: { blobs, trees, commits }, Maps kept between
+//             requests (a Worker's), of what never changes once made: file
+//             contents, trees and commits by their sha. Then reading the
+//             branch's head is one request when nothing else has changed.
 //
 // Reads come from one commit of the branch, read when first needed. Writes
 // and removals are held until commit(), which sends them all as one commit
@@ -62,7 +66,10 @@ export class GitHubError extends Error {
   }
 }
 
-export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = globalThis.fetch, api = 'https://api.github.com' }) => {
+export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = globalThis.fetch, api = 'https://api.github.com', cache = {} }) => {
+  const blobs = cache.blobs ?? new Map() // sha -> Uint8Array
+  const trees = cache.trees ?? new Map() // tree sha -> Map(path -> { sha, mode })
+  const commits = cache.commits ?? new Map() // commit sha -> tree sha
   const root = clean(dir)
   const full = (p) => join(root, p)
 
@@ -73,6 +80,7 @@ export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = gl
       headers: {
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
+        'user-agent': 'ledgible',
         ...(t ? { authorization: `Bearer ${t}` } : {}),
         ...(body ? { 'content-type': 'application/json' } : {}),
       },
@@ -89,17 +97,19 @@ export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = gl
   const head = async () => {
     const ref = await request('GET', `/git/ref/heads/${branch}`)
     const commit = ref.object.sha
-    const c = await request('GET', `/git/commits/${commit}`)
-    const t = await request('GET', `/git/trees/${c.tree.sha}?recursive=1`)
-    if (t.truncated) throw new GitHubError(`The tree of ${repo} is too large to read at once`)
-    const tree = new Map(t.tree.filter((e) => e.type === 'blob').map((e) => [e.path, { sha: e.sha, mode: e.mode }]))
-    return { commit, tree }
+    if (!commits.has(commit)) commits.set(commit, (await request('GET', `/git/commits/${commit}`)).tree.sha)
+    const treeSha = commits.get(commit)
+    if (!trees.has(treeSha)) {
+      const t = await request('GET', `/git/trees/${treeSha}?recursive=1`)
+      if (t.truncated) throw new GitHubError(`The tree of ${repo} is too large to read at once`)
+      trees.set(treeSha, new Map(t.tree.filter((e) => e.type === 'blob').map((e) => [e.path, { sha: e.sha, mode: e.mode }])))
+    }
+    return { commit, tree: trees.get(treeSha) }
   }
 
   let base = null // { commit, tree }
   const held = new Map() // full path -> Uint8Array, or null for a removal
   const seen = new Set() // full paths read since the last commit
-  const blobs = new Map() // sha -> Uint8Array (blobs never change)
 
   const ready = async () => (base ??= await head())
 
@@ -150,11 +160,13 @@ export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = gl
       blobs.set(b.sha, data)
       entries.push({ path, mode: on.tree.get(path)?.mode ?? '100644', type: 'blob', sha: b.sha })
     }
-    const parent = await request('GET', `/git/commits/${on.commit}`)
-    const tree = await request('POST', '/git/trees', { base_tree: parent.tree.sha, tree: entries })
+    if (!commits.has(on.commit)) commits.set(on.commit, (await request('GET', `/git/commits/${on.commit}`)).tree.sha)
+    const tree = await request('POST', '/git/trees', { base_tree: commits.get(on.commit), tree: entries })
     const commit = await request('POST', '/git/commits', { message, tree: tree.sha, parents: [on.commit], ...(author ? { author } : {}) })
     const next = new Map(on.tree)
     for (const e of entries) e.sha === null ? next.delete(e.path) : next.set(e.path, { sha: e.sha, mode: e.mode })
+    commits.set(commit.sha, tree.sha)
+    trees.set(tree.sha, next)
     return { commit: commit.sha, tree: next }
   }
 

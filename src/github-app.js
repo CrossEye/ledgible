@@ -48,7 +48,7 @@ export const appToken = ({ appId, installationId, privateKey, fetch = globalThis
     key ??= await importKey(privateKey)
     const res = await fetch(`${api}/app/installations/${installationId}/access_tokens`, {
       method: 'POST',
-      headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', authorization: `Bearer ${await appJwt(appId, key, now())}` },
+      headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'ledgible', authorization: `Bearer ${await appJwt(appId, key, now())}` },
     })
     if (!res.ok) throw new Error(`GitHub App token: ${res.status} ${await res.text().catch(() => '')}`)
     const t = await res.json()

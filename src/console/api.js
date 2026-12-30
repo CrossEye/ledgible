@@ -20,7 +20,9 @@
 //             message or null), republish() (the published site as it
 //             stands), publish(update) (after an approval; resolves to what
 //             to report, such as an archive name), status() ({ published,
-//             archived })
+//             archived }), and optionally error() (the preview's build
+//             error, for a host that renders it when asked rather than at
+//             each rebuild)
 //   help()    the help buttons' texts
 //   today()   the date the console treats as today; stamp() the moment
 
@@ -81,7 +83,7 @@ export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp
     'GET /api/documents': async () => year.documents(),
     'GET /api/calendar': async () => year.calendar(),
     'GET /api/types': publicTypes,
-    'GET /api/events': async () => ({ events: await year.events(), banner: await year.banner(), buildError }),
+    'GET /api/events': async () => ({ events: await year.events(), banner: await year.banner(), buildError: site.error ? await site.error() : buildError }),
     'GET /api/people': async () => people(),
     'GET /api/updates': async () => {
       const events = (await year.events()).map((e) => ({ ...e, wordingWarnings: e.edited ? wordingWarnings(e) : [] }))

@@ -131,3 +131,22 @@ export const filesReader = (files) => ({
   text: async (p) => { const b = await files.read(p); return b === null ? null : b.toString('utf8') },
   list: (dir) => files.list(dir),
 })
+
+// The console's configuration (types, calendar, workflow, people, ledgers,
+// site); readGrid reads an uploaded spreadsheet and differs by host.
+export const consoleConfigWith = async (inst, readGrid) => {
+  const ledgers = await readJson(inst, 'ledgers.json', {})
+  const eventsConfig = await readJson(inst, 'events.json')
+  return {
+    site: await readJson(inst, 'site.json'),
+    types: types(eventsConfig),
+    eventsConfig,
+    calendar: await readJson(inst, 'calendar.json', null),
+    workflow: await readJson(inst, 'workflow.json'),
+    people: await readJson(inst, 'people.json'),
+    ledgers,
+    ledger: Object.values(ledgers)[0] ?? {},
+    components: componentList(await readJson(inst, 'components.json', null)),
+    readGrid,
+  }
+}
