@@ -14,7 +14,7 @@ test('an instance bundles into a Worker folder Wrangler can run', async () => {
     const r = await bundleWorker(tiny, { out, repo: 'body/site', yearDir: 'data', siteUrl: 'https://example.org/budget/' })
     assert.equal(r.name, 'ledgible-tiny')
     const w = JSON.parse((await readFile(join(out, 'wrangler.jsonc'), 'utf8')).replace(/^\/\/.*\n/, ''))
-    assert.deepEqual(w.vars, { REPO: 'body/site', BRANCH: 'main', YEAR_DIR: 'data', SITE_URL: 'https://example.org/budget/', APP_ID: '', INSTALLATION_ID: '' })
+    assert.deepEqual(w.vars, { REPO: 'body/site', BRANCH: 'main', YEAR_DIR: 'data', SITE_URL: 'https://example.org/budget/', APP_ID: '', INSTALLATION_ID: '', GOOGLE_CLIENT_ID: '', SIGN_IN: {} })
     assert.deepEqual(w.compatibility_flags, ['nodejs_compat'])
     const bundle = await import(pathToFileURL(join(out, 'bundle.js')).href)
     assert.ok(bundle.instanceFiles['site.json'])

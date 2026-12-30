@@ -560,11 +560,56 @@ const saved = (event) => {
       el('button', { class: 'secondary', onclick: home }, 'Not now'))))
 }
 
+// The hosted console signs people in with Google, and the server says who
+// they are; "Who are you?" becomes "Signed in as". Locally (and in a local
+// test of the hosted one) the person is chosen from the list, as before.
+const HOSTED = !!document.querySelector('meta[name="ledgible-hosted"]')
+const auth = HOSTED ? await fetch('/auth/config').then((r) => r.json()) : null
+const signedIn = auth && !auth.local ? auth.name : null
+
+// The sign-in screen. It never resolves: a successful sign-in reloads the
+// page.
+const signIn = () => new Promise(() => {
+  document.querySelector('.who').hidden = true
+  const button = el('div', { class: 'gsi' })
+  const msg = el('p', { class: 'problems', role: 'alert' })
+  app.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Sign in'),
+    el('p', {}, 'Sign in with the Google account the site administrator added for you.'), button, msg))
+  if (!auth.clientId) { msg.textContent = 'Sign-in is not set up for this console yet.'; return }
+  const s = document.createElement('script')
+  s.src = 'https://accounts.google.com/gsi/client'
+  s.async = true
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: auth.clientId, callback: async ({ credential }) => {
+      msg.textContent = ''
+      const r = await fetch('/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential }) })
+      const j = await r.json().catch(() => ({ problems: ['Sign-in failed.'] }))
+      if (r.ok) location.reload()
+      else msg.textContent = j.problems.join(' ')
+    } })
+    google.accounts.id.renderButton(button, { theme: 'outline', size: 'large', text: 'signin_with' })
+  }
+  s.onerror = () => { msg.textContent = 'Google sign-in could not be loaded. Please check your connection and reload.' }
+  document.head.append(s)
+})
+if (HOSTED && !auth.local && !signedIn) await signIn()
+
 // Names and what each may do come from the instance's people and workflow.
 HELP = await api('/api/help')
 ;({ people, calendarSource } = await api('/api/people'))
-who.replaceChildren(new Option('Choose…', ''), ...people.map((p) => new Option(p.title ? `${p.name} (${p.title})` : p.name, p.name)))
-who.value = AS ?? localStorage.getItem('who') ?? ''
+if (signedIn) {
+  const me = people.find((p) => p.name === signedIn)
+  who.replaceChildren(new Option(signedIn, signedIn))
+  who.value = signedIn
+  document.querySelector('.who').replaceChildren(
+    el('span', {}, 'Signed in as ', el('strong', {}, me?.title ? `${signedIn} (${me.title})` : signedIn)), ' ',
+    el('button', { class: 'linkish', onclick: async () => { await fetch('/auth/signout', { method: 'POST' }); location.reload() } }, 'Sign out'),
+    who)
+  who.hidden = true
+} else {
+  who.replaceChildren(new Option('Choose…', ''), ...people.map((p) => new Option(p.title ? `${p.name} (${p.title})` : p.name, p.name)))
+  who.value = AS ?? localStorage.getItem('who') ?? ''
+}
 document.querySelector('.who').append(help('who'))
 // In a demo, the presenter sets "today" beside the name.
 const t0 = await api('/api/today')

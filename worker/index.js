@@ -6,26 +6,33 @@
 //
 //   export default makeWorker(bundle)
 //
-// bundle: { instanceFiles, frameworkFiles, modules, help }
+// bundle: { instanceFiles, frameworkFiles, modules, help, people (names) }
 //
 // env (wrangler.jsonc vars, secrets and bindings):
 //   REPO, BRANCH, YEAR_DIR     where the year folder is
 //   SITE_URL                   the published site (GitHub Pages)
 //   APP_ID, INSTALLATION_ID    the GitHub App; GITHUB_APP_KEY its key (secret)
 //   GITHUB_TOKEN               instead of the App, for local testing only
+//   GOOGLE_CLIENT_ID           the Google sign-in client
+//   SIGN_IN                    who may sign in: { address: person's name },
+//                              each name one in people.json
+//   SESSION_KEY                signs session cookies (secret)
 //   LOCAL_DEV                  '1' (in .dev.vars only): act as whoever the
 //                              page says, as the local console does
 //   LEDGIBLE                   a KV namespace: uploads waiting to be saved,
 //                              and rendered previews
 //   ASSETS                     the console's pages
 //
-// Until sign-in (Phase 7, step 4), a deployed Worker refuses every request
-// but its static pages.
+// Everything but the static pages and sign-in itself needs a person: one
+// signed in with Google, whose address is on SIGN_IN, or, in a local test,
+// whoever the page says. Changes must come from the console's own pages
+// (same origin), and the session cookie is SameSite=Strict.
 
 import { consoleApi } from '../src/console/api.js'
 import { store } from '../src/console/store.js'
 import { appToken } from '../src/github-app.js'
 import { githubFiles } from '../src/github-files.js'
+import { cookieValue, googleKeys, personFor, readSession, SignInError, signSession, verifyGoogle } from '../src/signin.js'
 import { consoleConfigWith, filesReader, loadInstanceWith, loadPagesWith, memoryReader } from '../src/load.js'
 import { readGrid } from '../src/node/read-grid.js'
 import { buildVariant } from '../src/site.js'
@@ -35,6 +42,8 @@ const mime = (p) => MIME[p.slice(p.lastIndexOf('.') + 1).toLowerCase()] ?? 'appl
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 const UPLOAD_TTL = 60 * 60 // an hour to finish a form
+const SESSION = 'ledgible_session'
+const SESSION_HOURS = 8
 const PREVIEW_TTL = 24 * 60 * 60
 
 export const makeWorker = (bundle) => {
@@ -90,13 +99,41 @@ export const makeWorker = (bundle) => {
     delete: (k) => env.LEDGIBLE.delete(`upload:${k}`),
   })
 
-  // Who is acting. Sign-in comes in step 4; until then only a local test
-  // (wrangler dev, LOCAL_DEV in .dev.vars) may act, as the page says.
-  const whoFor = (request, env) => {
+  const google = googleKeys()
+  const listed = (name) => bundle.people.includes(name)
+  const signInList = (env) => (typeof env.SIGN_IN === 'string' ? JSON.parse(env.SIGN_IN || '{}') : env.SIGN_IN ?? {})
+
+  // Who is acting: the signed-in person, still on the sign-in list and in
+  // people.json; in a local test, whoever the page says.
+  const whoFor = async (request, env) => {
     if (env.LOCAL_DEV === '1') return decodeURIComponent(request.headers.get('x-ledgible-as') ?? '') || null
-    return null
+    const s = await readSession(cookieValue(request.headers.get('cookie'), SESSION), env.SESSION_KEY)
+    if (!s) return null
+    return personFor(s.email, signInList(env)) === s.name && listed(s.name) ? s.name : null
   }
-  const signedIn = (env) => env.LOCAL_DEV === '1'
+
+  const cookie = (value, maxAge) => `${SESSION}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`
+  const auth = {
+    'GET /auth/config': async (request, env) => {
+      const name = await whoFor(request, env)
+      return json(200, { clientId: env.GOOGLE_CLIENT_ID ?? null, name, local: env.LOCAL_DEV === '1' })
+    },
+    'POST /auth/google': async (request, env) => {
+      const { credential } = await request.json().catch(() => ({}))
+      let claims
+      try {
+        claims = await verifyGoogle(credential, { clientId: env.GOOGLE_CLIENT_ID, keys: google })
+      } catch (e) {
+        if (e instanceof SignInError) return json(401, { problems: [`Sign-in failed: ${e.message}.`] })
+        throw e
+      }
+      const name = personFor(claims.email, signInList(env))
+      if (!name || !listed(name)) return json(403, { problems: [`${claims.email} is not on this console's list. Please ask the site administrator to add it.`] })
+      const value = await signSession({ name, email: claims.email.toLowerCase() }, env.SESSION_KEY, { hours: SESSION_HOURS })
+      return new Response(JSON.stringify({ name }), { headers: { 'content-type': 'application/json', 'set-cookie': cookie(value, SESSION_HOURS * 3600) } })
+    },
+    'POST /auth/signout': async () => new Response('{}', { headers: { 'content-type': 'application/json', 'set-cookie': cookie('', 0) } }),
+  }
 
   const servePreview = async (env, rel) => {
     const files = yearFiles(env)
@@ -118,10 +155,18 @@ export const makeWorker = (bundle) => {
       const url = new URL(request.url)
       const path = decodeURIComponent(url.pathname)
       if (path.startsWith('/site/')) return Response.redirect(`${env.SITE_URL.replace(/\/$/, '')}/${path.slice(6).replace(/index\.html$/, '')}`, 302)
+      // A change only from the console's own pages.
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        const origin = request.headers.get('origin')
+        if (origin && origin !== url.origin) return json(403, { problems: ['Requests must come from the console itself.'] })
+      }
+      const a = auth[`${request.method} ${path}`]
+      if (a) return a(request, env)
       const isApi = path.startsWith('/api/')
       const isPreview = path.startsWith('/preview/')
       if (!isApi && !isPreview) return env.ASSETS.fetch(request)
-      if (!signedIn(env)) return json(401, { problems: ['Please sign in.'] })
+      const who = await whoFor(request, env)
+      if (!who) return json(401, { problems: ['Please sign in.'] })
       if (isPreview) return servePreview(env, path.slice(9))
 
       cfg ??= await consoleConfigWith(inst, readGrid)
@@ -139,7 +184,7 @@ export const makeWorker = (bundle) => {
         },
       })
       const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
-      const r = await handle({ method: request.method, path, body, who: whoFor(request, env) })
+      const r = await handle({ method: request.method, path, body, who })
       return r ? json(r.status, r.body) : json(404, { problems: ['No such request.'] })
     },
   }
