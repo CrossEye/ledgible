@@ -98,3 +98,31 @@ test('the checks ledger: by status, public sources only, dated checks from their
   assert.throws(() => checkLedger({ checks: [{ id: 'x', claim: 'c', outcome: 'o', status: 'reconciled', sources: ['private/mail/x.pdf'] }] }),
     /source "private\/mail\/x.pdf" is not a table, a source of the year, or a link/)
 })
+
+test('a published build with an archive freezes the snapshots whose morning has come', async () => {
+  const data = await mkdtemp(join(tmpdir(), 'ledgible-year-'))
+  const { cp, readdir } = await import('node:fs/promises')
+  await cp(join(tiny, 'data'), data, { recursive: true })
+  const y = JSON.parse(await readFile(join(data, 'year.json'), 'utf8'))
+  y.snapshots.push({ at: '2027-06-02', title: 'Later', text: 'Tomorrow morning.' })
+  await writeFile(join(data, 'year.json'), JSON.stringify(y))
+  const archive = await mkdtemp(join(tmpdir(), 'ledgible-archive-'))
+  // A published build with no archive lists and renders no snapshots.
+  const plain = await built({ data, published: true })
+  assert.ok(!(await readdir(plain)).includes('2027-03-02'))
+  // The first archived build renders both, and the current site lists both.
+  const first = await built({ data, published: true, archive })
+  assert.ok((await readdir(first)).includes('2027-03-02') && (await readdir(first)).includes('2027-06-02'))
+  // Mark both as they were archived; the next build, on June 1, keeps the
+  // March one as it was and renders the one for June 2 again.
+  await cp(first, archive, { recursive: true })
+  for (const d of ['2027-03-02', '2027-06-02']) await writeFile(join(archive, d, 'index.html'), `${await readFile(join(archive, d, 'index.html'), 'utf8')}<!-- archived -->`)
+  await writeFile(join(archive, 'old-download.csv'), 'kept')
+  const next = await built({ data, published: true, archive })
+  assert.match(await page(next, '2027-03-02/index.html'), /<!-- archived -->/)
+  assert.doesNotMatch(await page(next, '2027-06-02/index.html'), /<!-- archived -->/)
+  assert.equal(await page(next, 'old-download.csv'), 'kept', 'everything once published stays')
+  assert.match(await page(next, 'index.html'), /href="2027-03-02\/"/)
+  await assert.rejects(build(tiny, { out: next, data, archive }), /for a published build/)
+  for (const d of [data, archive, plain, first, next]) await rm(d, { recursive: true, force: true })
+})

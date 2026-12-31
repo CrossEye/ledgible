@@ -80,6 +80,33 @@ const whoMay = (action) => people.filter((p) => p.may[action]).map((p) => p.name
 const orList = (names) => (names.length <= 2 ? names.join(' or ') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`)
 const announcementType = () => Object.keys(types).find((id) => types[id].kind === 'announcement')
 
+// Where the host builds the published site itself (the hosted console:
+// GitHub Actions), how its latest build is going, kept up to date until it
+// finishes. sha: the commit to wait for (an approval just made).
+const publishing = (sha = null) => {
+  const line = el('p', { class: 'publishing', role: 'status' })
+  const show = (text, link) => line.replaceChildren(text, ...(link ? [' ', el('a', { href: link.href, target: '_blank' }, link.text)] : []))
+  const started = Date.now()
+  const check = async () => {
+    if (!line.isConnected && Date.now() - started > 2000) return
+    const { run } = await api('/api/publishing').catch(() => ({ run: null }))
+    if (!run) { if (!sha) line.remove(); else show('The site will be rebuilt shortly.'); return }
+    if (sha && run.sha !== sha) {
+      if (Date.now() - started > 120000) { show("The site's build has not started yet. Check again later."); return }
+      show('Starting to build the site…')
+      return setTimeout(check, 5000)
+    }
+    if (run.status !== 'completed') {
+      show(`Building the site (started ${new Date(run.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })})…`, { href: run.url, text: 'Details' })
+      return Date.now() - started < 15 * 60000 ? setTimeout(check, 8000) : null
+    }
+    if (run.conclusion === 'success') show(`The published site is up to date (built ${new Date(run.at).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}).`, { href: '/site/index.html', text: 'See it' })
+    else show(`The last build of the site did not finish (${run.conclusion}). The site still shows the version before it.`, { href: run.url, text: 'What went wrong' })
+  }
+  check()
+  return line
+}
+
 // The Updates card: what is waiting, who may act on it, and what was published.
 const updatesCard = async () => {
   const u = await api('/api/updates')
@@ -141,6 +168,7 @@ const updatesCard = async () => {
       const recorded = r.update?.status === 'awaiting'
       app.replaceChildren(el('section', { class: 'card' }, el('h2', {}, recorded ? 'Approval recorded' : label),
         r.archive ? el('p', {}, 'The site is updated, and a copy of it as published today is kept in the archive.')
+          : r.published ? publishing(r.commit)
           : recorded ? el('p', {}, `Your approval is recorded. The update needs more: ${u.approvers.rule}`)
             : el('p', {}, `${o.preparedBy} will see your comment.`),
         r.archive ? el('p', {}, el('a', { href: '/site/index.html', target: '_blank' }, 'See the published site')) : '',
@@ -202,6 +230,7 @@ const updatesCard = async () => {
         can(me, 'correct') ? el('div', { class: 'actions' }, el('button', { type: 'button', class: 'secondary small', onclick: () => form(e.type, { correcting: e }) }, 'Correct this step')) : '')))))
   }
   parts.push(el('p', {}, u.published ? el('a', { href: '/site/index.html', target: '_blank' }, 'See the published site') : el('span', { class: 'meta' }, 'Not published yet.')))
+  if (HOSTED) parts.push(publishing())
   return el('section', { class: 'card' }, ...parts)
 }
 

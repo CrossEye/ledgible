@@ -4,13 +4,19 @@
 // into each.
 //
 //   node <ledgible>/src/node/build.js [instance] [--out dist] [--data data]
-//        [--today YYYY-MM-DD] [--published]
+//        [--today YYYY-MM-DD] [--published [--archive dir]]
 //
 // The instance defaults to the current folder, --out to <instance>/dist.
 // --today fixes the date the current site is built as of (it decides what
 // is still upcoming); it defaults to today.
+//
+// --archive (with --published) is the site as published so far, every file
+// ever published (GitHub Actions keeps it on an "archive" branch). It is
+// copied in first; a snapshot whose folder is in it and whose morning has
+// come is frozen, never rendered again; any other snapshot the year lists
+// is rendered. Afterwards the output is the next archive.
 
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { isMain } from './main.js'
 import { buildVariant } from '../site.js'
@@ -18,15 +24,23 @@ import { FRAMEWORK, loadInstance, loadPages } from './load.js'
 import { brokenLinks } from './links.js'
 import { workbook } from './xlsx.js'
 
-export const build = async (instance, { out, data, today, published = false } = {}) => {
+// The snapshot folders in an archive's variant folder whose morning has come.
+const frozenIn = async (dir, today) => new Set((await readdir(dir, { withFileTypes: true }).catch(() => []))
+  .filter((e) => e.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(e.name) && e.name <= today).map((e) => e.name))
+
+export const build = async (instance, { out, data, today, published = false, archive } = {}) => {
+  if (archive && !published) throw new Error('--archive is for a published build')
   const inst = await loadInstance(instance, { data })
   const target = out ?? join(instance, 'dist')
+  const day = today ?? new Date().toISOString().slice(0, 10)
   await rm(target, { recursive: true, force: true })
+  if (archive) await cp(archive, target, { recursive: true, filter: (src) => !/[\\/]\.git([\\/]|$)/.test(src) }).catch((e) => { if (e.code !== 'ENOENT') throw e })
   const results = []
   for (const [variant, vc] of Object.entries(inst.cats.variants)) {
     const dir = join(target, vc.path ?? '/')
     const pages = await loadPages(instance, inst.year.pages ?? 'pages', variant)
-    const r = buildVariant({ ...inst, variant, pages, published, today })
+    const frozen = archive ? await frozenIn(join(archive, vc.path ?? '/'), day) : null
+    const r = buildVariant({ ...inst, variant, pages, published, today, frozen })
     await mkdir(dir, { recursive: true })
     await cp(join(FRAMEWORK, 'assets'), dir, { recursive: true })
     await cp(join(instance, 'assets'), dir, { recursive: true }).catch((e) => { if (e.code !== 'ENOENT') throw e })
@@ -56,9 +70,9 @@ if (isMain(import.meta.url)) {
   const args = process.argv.slice(2)
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
   const published = args.includes('--published') && !!args.splice(args.indexOf('--published'), 1)
-  const opts = { out: flag('--out'), data: flag('--data'), today: flag('--today'), published }
+  const opts = { out: flag('--out'), data: flag('--data'), today: flag('--today'), archive: flag('--archive'), published }
   const instance = resolve(args[0] ?? '.')
-  for (const r of await build(instance, { ...opts, out: opts.out && resolve(opts.out), data: opts.data && resolve(opts.data) })) {
+  for (const r of await build(instance, { ...opts, out: opts.out && resolve(opts.out), data: opts.data && resolve(opts.data), archive: opts.archive && resolve(opts.archive) })) {
     console.log(`built ${r.pages} pages in ${r.views} views${r.variant === 'main' ? '' : ` (${r.variant})`}`)
   }
 }

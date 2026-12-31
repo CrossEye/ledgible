@@ -115,3 +115,21 @@ test('reads need no commit and see the latest year', async () => {
   assert.ok(Array.isArray((await handle({ method: 'GET', path: '/api/calendar' })).body))
   assert.equal(await handle({ method: 'GET', path: '/api/nothing' }), null)
 })
+
+test('where snapshots are kept, a published update adds the next morning\'s, in the same commit', async () => {
+  const gh = fakeGitHub(await filesUnder(join(tiny, 'data')))
+  const files = githubFiles({ repo: 'body/site', dir: 'data', token: 't', fetch: gh.fetch })
+  const cfg = await consoleConfig(tiny)
+  const site = { rebuild: async () => null, republish: async () => {}, publish: async () => null, status: async () => ({ published: true, archived: [] }) }
+  const handle = consoleApi({ year: store(files, cfg), files, cfg, uploads: memoryUploads(), site, help: async () => ({}), today: () => '2027-05-11', stamp: () => '2027-05-11T15:00:00Z', snapshots: true })
+  const post = (path, body, who) => handle({ method: 'POST', path, body, who })
+  await post('/api/events', cap, 'Clerk')
+  const p = await post('/api/updates/prepare', {}, 'Clerk')
+  await post('/api/updates/approve', { updateId: p.body.update.id }, 'Ann')
+  const r = await post('/api/updates/approve', { updateId: p.body.update.id }, 'Bob')
+  assert.equal(r.body.published, true)
+  assert.match(r.body.commit, /^[0-9a-f]{40}$/)
+  const snaps = JSON.parse(gh.filesAt()['data/year.json']).snapshots
+  assert.deepEqual(snaps.at(-1), { at: '2027-05-12', title: 'Council sets a cap', text: 'The Council set a cap of $1,900, $25 less.' })
+  assert.equal(gh.log()[0].split('\n')[0], 'Approve and publish an update')
+})

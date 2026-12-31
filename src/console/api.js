@@ -25,6 +25,9 @@
 //             each rebuild)
 //   help()    the help buttons' texts
 //   today()   the date the console treats as today; stamp() the moment
+//   snapshots true where each published update adds a dated snapshot of the
+//             site (hosted, archive-on-publish); the local console keeps
+//             its own frozen copies instead
 
 import { guessMapping } from '../import.js'
 import { gridTable, sumFindings, validateTable } from '../tables.js'
@@ -39,7 +42,13 @@ const text = (bytes) => new TextDecoder().decode(bytes)
 
 const ACTIONS = ['record', 'prepare', 'wording', 'banner', 'correct']
 
-export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp, id = () => Date.now().toString(36) }) => {
+const nextDay = (iso) => {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp, snapshots = false, id = () => Date.now().toString(36) }) => {
   const isAccount = accountTest(cfg.ledger)
   let buildError = null
   const rebuild = async () => { buildError = await site.rebuild() }
@@ -85,6 +94,9 @@ export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp
     'GET /api/types': publicTypes,
     'GET /api/events': async () => ({ events: await year.events(), banner: await year.banner(), buildError: site.error ? await site.error() : buildError }),
     'GET /api/people': async () => people(),
+    // The last build of the published site, where the host can tell (the
+    // hosted console asks GitHub Actions): { status, conclusion, url, at }.
+    'GET /api/publishing': async () => ({ run: site.publishing ? await site.publishing() : null }),
     'GET /api/updates': async () => {
       const events = (await year.events()).map((e) => ({ ...e, wordingWarnings: e.edited ? wordingWarnings(e) : [] }))
       const updates = await year.updates()
@@ -167,6 +179,16 @@ export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp
     },
     'POST /api/updates/approve': async ({ who, body: { updateId } }) => {
       const r = await year.approve({ updateId, by: who, at: stamp() })
+      // The snapshot, in the same commit: the site the next morning, which
+      // is the site as this update leaves it.
+      if (r.published && snapshots) {
+        const steps = (await year.events()).filter((e) => r.update.events.includes(e.id))
+        await year.addSnapshot({
+          at: nextDay(today()),
+          title: [...new Set(steps.map((e) => cfg.types[e.type]?.label ?? e.type))].join('; '),
+          text: steps.map((e) => e.timeline?.text).filter(Boolean).join(' ') || r.update.note || '',
+        })
+      }
       return r.published
         ? { result: r, commit: 'Approve and publish an update', publishes: true, after: 'publish' }
         : { result: r, commit: 'Approve an update' }
@@ -204,7 +226,7 @@ export const consoleApi = ({ year, files, cfg, uploads, site, help, today, stamp
       const r = c.result
       if (r.problems) { files.discard(); return { status: r.status ?? 400, body: { ...r, status: undefined } } }
       try {
-        if (c.commit) await files.commit({ message: c.commit, by: req.who, for: c.for, skipCi: !c.publishes })
+        if (c.commit) r.commit = await files.commit({ message: c.commit, by: req.who, for: c.for, skipCi: !c.publishes })
       } catch (e) {
         if (e.code === 'conflict' && tries < 2) continue
         throw e

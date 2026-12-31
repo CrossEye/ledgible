@@ -42,16 +42,21 @@ export const sortPages = (pages) => pages
   .map((p) => ({ ...p, title: p.meta.title ?? p.slug, nav: p.meta.nav ?? p.meta.title ?? p.slug, order: Number(p.meta.order ?? 99), path: pagePath(p.slug) }))
   .sort((a, b) => a.order - b.order)
 
-export const buildVariant = ({ site, year, cats, variant = 'main', pages, templates, published = false, today, plugins = {}, extra = {}, banner = null, components }) => {
+export const buildVariant = ({ site, year, cats, variant = 'main', pages, templates, published = false, today, plugins = {}, extra = {}, banner = null, components, frozen = null }) => {
   const vc = cats.variants[variant]
   if (!vc) throw new Error(`no categories variant "${variant}"`)
   const depth = variantDepth(vc)
   const reg = registries(extra)
   const some = published ? publishedOnly(year) : settle(year)
   const all = withUploads(withoutReplaced(some))
-  // The published site is archived at each publish; dated snapshots listed
-  // in the year are reconstructions (a replay or a demo).
-  const snapshots = published ? [] : all.snapshots ?? []
+  // Snapshots. A draft (a replay, a demo, a preview) renders every one the
+  // year lists. A published site keeps them in an archive (build.js
+  // --archive): frozen is the set of dates already archived and never to be
+  // rendered again; the rest are rendered this once, and every one is
+  // listed. A published build with no archive renders and lists none.
+  const listed = published && !frozen ? [] : all.snapshots ?? []
+  const snapshots = listed
+  const rendered = published && frozen ? listed.filter((s) => !frozen.has(s.at)) : listed
   const sorted = sortPages(pages)
   const layouts = templates.layouts ?? {}
   const snippets = templates.snippets ?? {}
@@ -60,7 +65,7 @@ export const buildVariant = ({ site, year, cats, variant = 'main', pages, templa
   // CSV here; workbooks for the caller to write (node/xlsx.js).
   const downloads = []
   const setBooks = []
-  const views = [{ at: NOW, dir: '' }, ...snapshots.map((snap) => ({ at: snap.at, dir: `${snap.at}/`, snap }))]
+  const views = [{ at: NOW, dir: '' }, ...rendered.map((snap) => ({ at: snap.at, dir: `${snap.at}/`, snap }))]
   for (const { at, dir, snap } of views) {
     const y = viewYear(all, at)
     // A page with "from: D" (or "until: D") in its front matter exists only

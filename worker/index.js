@@ -61,6 +61,18 @@ export const makeWorker = (bundle) => {
     token ??= appToken({ appId: env.APP_ID, installationId: env.INSTALLATION_ID, privateKey: env.GITHUB_APP_KEY })
     return token
   }
+  // The newest run of the site's build (GitHub Actions), on a push to the
+  // branch: what the console shows as "publishing", "live" or the error.
+  const lastRun = async (env) => {
+    const t = tokenFor(env)
+    const res = await fetch(`https://api.github.com/repos/${env.REPO}/actions/runs?branch=${encodeURIComponent(env.BRANCH || 'main')}&event=push&per_page=1`, {
+      headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'ledgible', authorization: `Bearer ${typeof t === 'function' ? await t() : t}` },
+    })
+    if (!res.ok) throw new Error(`GitHub Actions: ${res.status}`)
+    const r = (await res.json()).workflow_runs?.[0]
+    return r ? { status: r.status, conclusion: r.conclusion, url: r.html_url, at: r.created_at, sha: r.head_sha } : null
+  }
+
   const yearFiles = (env) => githubFiles({ repo: env.REPO, branch: env.BRANCH || 'main', dir: env.YEAR_DIR ?? 'data', token: tokenFor(env), cache })
 
   // The preview of the year at its branch's head: every variant's pages,
@@ -186,7 +198,7 @@ export const makeWorker = (bundle) => {
       cfg ??= await consoleConfigWith(inst, readGrid)
       const files = yearFiles(env)
       const handle = consoleApi({
-        year: store(files, cfg), files, cfg, uploads: kvUploads(env), help: async () => bundle.help, today, stamp: () => new Date().toISOString(),
+        year: store(files, cfg), files, cfg, uploads: kvUploads(env), help: async () => bundle.help, today, stamp: () => new Date().toISOString(), snapshots: true,
         site: {
           // The preview renders when first asked for, once per commit.
           rebuild: async () => null,
@@ -195,6 +207,7 @@ export const makeWorker = (bundle) => {
           republish: async () => {},
           publish: async () => null,
           status: async () => ({ published: true, archived: [], url: env.SITE_URL }),
+          publishing: () => lastRun(env),
         },
       })
       const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}

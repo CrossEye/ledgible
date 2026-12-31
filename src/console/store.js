@@ -413,8 +413,16 @@ export const store = (files, instance) => {
     return { update: returned }
   })
 
+  // A dated snapshot of the published site: the site on the morning of
+  // `at` (one a morning; a later one that morning replaces it).
+  const addSnapshot = async ({ at, title, text }) => {
+    const y = await yearConfig()
+    y.snapshots = [...(y.snapshots ?? []).filter((s) => s.at !== at), { at, title, text }]
+    await writeJson('year.json', y)
+  }
+
   return {
-    draft, draftCorrection, record, correct, calendar, setupYear, postBanner, removeBanner, uploadReport, prepare, approve, sendBack, updates, editWording, approvers,
+    draft, draftCorrection, record, correct, calendar, setupYear, postBanner, removeBanner, uploadReport, prepare, approve, sendBack, updates, editWording, approvers, addSnapshot,
     events, readYear,
     people: () => people,
     // Every document cited so far (the year's sources and steps), once each.
