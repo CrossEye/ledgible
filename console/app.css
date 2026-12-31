@@ -13,6 +13,9 @@
   --practice: #fff4cc;
   --warn-ink: #6b4a00;
   --white: #fff;
+  --busy-bar: #f2c94c;
+  --busy-bg: #303030;
+  --busy-ink: #fff;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --head: var(--font);
   --space: 12px;
@@ -132,3 +135,13 @@ select.pick-doc { font: inherit; font-size: 14px; padding: 5px; max-width: 100%;
 .calendar ul.plan li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .calendar ul.plan .meta { display: block; margin-left: 24px; }
 .plan-status li.done { opacity: 0.6; }
+
+/* Waiting on the server: a bar across the top and a small note. */
+.busy { position: fixed; inset: 0 0 auto 0; z-index: 10; pointer-events: none; }
+.busy-bar { display: block; height: 4px; background: linear-gradient(90deg, transparent, var(--busy-bar) 40%, var(--busy-bar) 60%, transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: busy-slide 1.1s linear infinite; }
+.busy-text { position: absolute; top: 10px; right: 16px; padding: 4px 12px; border-radius: 999px; background: var(--busy-bg); color: var(--busy-ink); font-size: 14px; box-shadow: 0 1px 4px rgb(0 0 0 / 20%); }
+@keyframes busy-slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .busy-bar { animation: none; background: var(--busy-bar); } }
+body.sending button, body.sending label.button { pointer-events: none; opacity: 0.6; }
+body.sending { cursor: progress; }
+.loading { margin: 32px 0; color: var(--muted); }

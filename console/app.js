@@ -13,11 +13,36 @@ const who = document.getElementById('who')
 const AS = new URLSearchParams(location.search).get('as')
 who.addEventListener('change', () => { if (!AS) localStorage.setItem('who', who.value); home() })
 
+// Waiting on the server. After a moment, a bar across the top and
+// "Working…" say that something is happening, and the page is marked busy
+// for screen readers; while a change is being sent, buttons rest, so a
+// second click cannot send it twice. Background checks pass quiet.
+const busy = document.createElement('div')
+busy.className = 'busy'
+busy.hidden = true
+busy.setAttribute('role', 'status')
+busy.append(Object.assign(document.createElement('span'), { className: 'busy-bar' }), Object.assign(document.createElement('span'), { className: 'busy-text', textContent: 'Working…' }))
+document.body.prepend(busy)
+let waiting = 0
+let changing = 0
+let showTimer = null
+const track = async (promise, { change = false } = {}) => {
+  if (waiting++ === 0) showTimer = setTimeout(() => { busy.hidden = false; app.setAttribute('aria-busy', 'true') }, 200)
+  if (change && changing++ === 0) document.body.classList.add('sending')
+  try {
+    return await promise
+  } finally {
+    if (change && --changing === 0) document.body.classList.remove('sending')
+    if (--waiting === 0) { clearTimeout(showTimer); busy.hidden = true; app.removeAttribute('aria-busy') }
+  }
+}
+
 // The person chosen above goes with every request. The local console acts
 // as that person; a hosted one ignores it and uses the person signed in.
-const api = async (path, data) => {
+const api = async (path, data, { quiet = false } = {}) => {
   const headers = { 'x-ledgible-as': encodeURIComponent(who.value ?? '') }
-  const res = await fetch(path, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers })
+  const req = fetch(path, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers })
+  const res = quiet ? await req : await track(req, { change: !!data && !/^\/api\/(check|import)/.test(path) })
   const body = await res.json().catch(() => ({ problems: [`The console's server did not answer properly (${res.status}).`] }))
   // A failure of the server itself (not a problem with what was entered)
   // is shown at once, rather than leaving the page half drawn.
@@ -89,7 +114,7 @@ const publishing = (sha = null) => {
   const started = Date.now()
   const check = async () => {
     if (!line.isConnected && Date.now() - started > 2000) return
-    const { run } = await api('/api/publishing').catch(() => ({ run: null }))
+    const { run } = await api('/api/publishing', undefined, { quiet: true }).catch(() => ({ run: null }))
     if (!run) { if (!sha) line.remove(); else show('The site will be rebuilt shortly.'); return }
     if (run.error) { show(`The site's builds could not be checked: ${run.error}.`); return }
     if (sha && run.sha !== sha) {
@@ -604,7 +629,7 @@ const saved = (event) => {
 // they are; "Who are you?" becomes "Signed in as". Locally (and in a local
 // test of the hosted one) the person is chosen from the list, as before.
 const HOSTED = !!document.querySelector('meta[name="ledgible-hosted"]')
-const auth = HOSTED ? await fetch('/auth/config').then((r) => r.json()) : null
+const auth = HOSTED ? await track(fetch('/auth/config').then((r) => r.json())) : null
 const signedIn = auth && !auth.local ? auth.name : null
 
 // The sign-in screen. It never resolves: a successful sign-in reloads the
@@ -623,9 +648,10 @@ const signIn = () => new Promise(() => {
   s.onload = () => {
     google.accounts.id.initialize({ client_id: auth.clientId, callback: async ({ credential }) => {
       msg.textContent = ''
-      const r = await fetch('/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential }) })
+      msg.textContent = 'Signing you in…'
+      const r = await track(fetch('/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential }) }), { change: true })
       const j = await r.json().catch(() => ({ problems: ['Sign-in failed.'] }))
-      if (r.ok) location.reload()
+      if (r.ok) { msg.textContent = 'Signed in. Loading the console…'; location.reload() }
       else msg.textContent = j.problems.join(' ')
     } })
     google.accounts.id.renderButton(button, { theme: 'outline', size: 'large', text: 'signin_with' })
@@ -644,7 +670,7 @@ if (signedIn) {
   who.value = signedIn
   document.querySelector('.who').replaceChildren(
     el('span', {}, 'Signed in as ', el('strong', {}, me?.title ? `${signedIn} (${me.title})` : signedIn)), ' ',
-    el('button', { class: 'linkish', onclick: async () => { await fetch('/auth/signout', { method: 'POST' }); location.reload() } }, 'Sign out'),
+    el('button', { class: 'linkish', onclick: async () => { await track(fetch('/auth/signout', { method: 'POST' }), { change: true }); location.reload() } }, 'Sign out'),
     who)
   who.hidden = true
 } else {
