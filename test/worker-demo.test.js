@@ -64,9 +64,12 @@ test('with it, each pane acts as the person its address names', async () => {
   const cookie = await demoCookie()
   assert.equal((await (await call('/api/me', { cookie, as: 'Clerk' })).json()).name, 'Clerk')
   assert.equal((await (await call('/api/me', { cookie, as: 'Ann' })).json()).name, 'Ann')
-  assert.equal((await call('/api/me', { cookie, as: 'Nobody' })).status, 401, 'only people in people.json')
+  assert.equal((await (await call('/api/me', { cookie, as: 'Nobody' })).json()).name, null, 'only people in people.json')
+  assert.equal((await call('/api/updates/prepare', { method: 'POST', body: {}, cookie, as: 'Nobody' })).status, 401)
   assert.equal((await (await call('/auth/config', { cookie })).json()).demo, true)
   assert.equal((await call('/preview/', { cookie })).status, 200, 'a preview needs no name')
+  assert.equal((await call('/api/people', { cookie })).status, 200, 'nor does reading')
+  assert.equal((await call('/api/updates/prepare', { method: 'POST', body: {}, cookie })).status, 401, 'but a change does')
   assert.match(await (await call('/site/changes/', { cookie })).text(), /published changes\//, 'the published site, passed through')
 })
 

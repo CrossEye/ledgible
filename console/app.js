@@ -40,7 +40,7 @@ const track = async (promise, { change = false } = {}) => {
 // The person chosen above goes with every request. The local console acts
 // as that person; a hosted one ignores it and uses the person signed in.
 const api = async (path, data, { quiet = false } = {}) => {
-  const headers = { 'x-ledgible-as': encodeURIComponent(who.value ?? '') }
+  const headers = { 'x-ledgible-as': encodeURIComponent(who.value || AS || '') }
   const req = fetch(path, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers })
   const res = quiet ? await req : await track(req, { change: !!data && !/^\/api\/(check|import)/.test(path) })
   const body = await res.json().catch(() => ({ problems: [`The console's server did not answer properly (${res.status}).`] }))
@@ -345,7 +345,7 @@ const calendarCard = async () => {
             const keys = [...card.querySelectorAll('input.plan-key:checked')].map((c) => c.value)
             const r = await api('/api/calendar/setup', { by: me, keys })
             if (r.problems) problems.replaceChildren(...r.problems.map((p) => el('li', {}, p)))
-            else home()
+            else afterSave()
           } }, 'Set up the year'))
         : el('p', { class: 'meta' }, `${orList(whoMay('prepare'))} sets up the year.`),
       problems)

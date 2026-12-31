@@ -281,9 +281,10 @@ export const makeWorker = (bundle) => {
       const d = demoRoutes[`${request.method} ${path}`]
       if (d) return demo ? d(request, env) : json(403, { problems: ['Only a demo may do that.'] })
       const who = await whoFor(request, env)
-      // A demo's preview needs no one in particular: its panes open it
-      // without their names.
-      if (!who && !(isPreview && demo)) return json(401, { problems: ['Please sign in.'] })
+      // In a demo, previews and reads need no one in particular (a pane
+      // opens previews without its name, and loads the list of people
+      // before anyone is chosen); changes still need a person.
+      if (!who && !(demo && (isPreview || request.method === 'GET'))) return json(401, { problems: ['Please sign in.'] })
       const files = yearFiles(env)
       const clock = await demoClock(env, files)
       const day = clock?.today ?? today()
