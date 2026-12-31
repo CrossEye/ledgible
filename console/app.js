@@ -134,9 +134,71 @@ const publishing = (sha = null) => {
 }
 
 // The Updates card: what is waiting, who may act on it, and what was published.
+// The approval button beside the manual: how many steps wait for this
+// person's approval; it takes them there.
+const approvalsButton = el('button', { type: 'button', class: 'approvals-button', hidden: true, onclick: () => {
+  const box = document.getElementById('approvals')
+  box?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.getElementById('approve')?.focus({ preventScroll: true })
+} })
+document.querySelector('.top-row')?.insertBefore(approvalsButton, document.querySelector('.top-row .manual'))
+const approvals = () => {
+  approvalsButton.hidden = !toApprove
+  approvalsButton.replaceChildren('Approve ', el('span', { class: 'count' }, String(toApprove)))
+  approvalsButton.setAttribute('aria-label', `${toApprove} ${toApprove === 1 ? 'step waits' : 'steps wait'} for your approval`)
+}
+
+// "Send for approval now?": after a step is saved, and before leaving with
+// steps not sent. leaving: what to do on "Sign out anyway".
+const sendOverlay = ({ leaving = null } = {}) => new Promise((done) => {
+  const steps = unsent
+  const dialog = el('dialog', { class: 'overlay', 'aria-labelledby': 'overlay-title' })
+  const note = el('textarea', { rows: '2', id: 'overlay-note', placeholder: 'Anything the approver should know (optional)' })
+  const problems = el('ul', { class: 'problems' })
+  const close = (value) => { dialog.close(); dialog.remove(); done(value) }
+  dialog.append(
+    el('h2', { id: 'overlay-title' }, leaving ? 'Send these for approval before you go?' : 'Send for approval now?'),
+    el('p', {}, `${steps.length === 1 ? 'This step is' : `These ${steps.length} steps are`} recorded but not yet sent for approval:`),
+    el('ul', { class: 'overlay-steps' }, steps.map((e) => el('li', {}, `${longDate(e.answers.date)}: ${types[e.type]?.label ?? e.type}`))),
+    el('p', { class: 'meta' }, 'Nothing goes on the site until someone else approves it. You can also send them later, from "Updates to the published site".'),
+    el('label', { for: 'overlay-note', class: 'upload-label' }, 'Note for the approver'), note, problems,
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', onclick: async () => {
+        const r = await api('/api/updates/prepare', { by: who.value, note: note.value })
+        if (r.problems) { problems.replaceChildren(...r.problems.map((p) => el('li', {}, p))); return }
+        close('sent')
+      } }, 'Send for approval'),
+      el('button', { type: 'button', class: 'secondary', onclick: () => close('later') }, leaving ? 'Stay and keep working' : 'Continue working'),
+      leaving ? el('button', { type: 'button', class: 'secondary', onclick: () => close('leave') }, 'Sign out anyway') : ''))
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); close('later') })
+  document.body.append(dialog)
+  dialog.showModal()
+})
+
+// Back to the console after saving: then the overlay, if there is
+// something this person could send.
+const afterSave = async () => {
+  await home()
+  if (unsent.length && !openUpdate && await sendOverlay() === 'sent') home()
+}
+
+// Leaving with steps not sent: the browser's own check.
+window.addEventListener('beforeunload', (e) => { if (unsent.length) { e.preventDefault(); e.returnValue = '' } })
+
+// What the updates card last saw: steps recorded but not sent for approval
+// (if this person may send them), and steps waiting for this person's
+// approval. The overlay, the approval button and the leaving check use them.
+let unsent = []
+let toApprove = 0
+let openUpdate = false
+
 const updatesCard = async () => {
   const u = await api('/api/updates')
   const me = who.value
+  openUpdate = !!u.open
+  unsent = !u.open && can(me, 'prepare') ? u.pending : []
+  toApprove = u.open && u.approvers.people.some((p) => p.name === me) ? u.open.events.length : 0
+  approvals()
   const byId = Object.fromEntries(u.events.map((e) => [e.id, e]))
   // A listed step: its wording on the site, whether it was edited (with the
   // generated original), any warnings, and, in the draft, an editor.
@@ -200,7 +262,7 @@ const updatesCard = async () => {
         r.archive ? el('p', {}, el('a', { href: '/site/index.html', target: '_blank' }, 'See the published site')) : '',
         el('button', { class: 'secondary', onclick: home }, 'Done')))
     }
-    parts.push(el('div', { class: 'update open' },
+    parts.push(el('div', { class: 'update open', id: 'approvals' },
       el('h3', {}, 'Waiting for approval'),
       el('p', {}, `Prepared by ${o.preparedBy}${o.preparedFor ? ` for ${o.preparedFor}` : ''}, ${dateTime(o.preparedAt)}.`),
       (o.approvals ?? []).length ? el('p', { class: 'meta' }, `Approved so far by ${o.approvals.map((a) => a.by).join(', ')}.`) : '',
@@ -210,7 +272,7 @@ const updatesCard = async () => {
       mayApprove
         ? el('div', { class: 'decide' },
             flags.length ? el('p', { class: 'warnings' }, flags.includes('emergency') ? 'You are approving as an emergency approver. The record will say so.' : `Your approval will be noted as: ${flags.join(', ')}.`) : '',
-            el('div', { class: 'actions' }, el('button', { onclick: () => act('/api/updates/approve', {}, 'Published') }, 'Approve and publish')),
+            el('div', { class: 'actions' }, el('button', { id: 'approve', onclick: () => act('/api/updates/approve', {}, 'Published') }, 'Approve and publish')),
             el('label', { for: 'send-back-comment', class: 'upload-label' }, 'Or send it back with a comment'), comment,
             el('div', { class: 'actions' }, el('button', { class: 'secondary', onclick: () => act('/api/updates/send-back', { comment: comment.value }, 'Sent back') }, 'Send back')),
             problems)
@@ -605,7 +667,7 @@ const saved = (event) => {
     app.replaceChildren(el('section', { class: 'card' },
       el('h2', {}, 'Saved'),
       el('p', {}, types[event.type]?.kind === 'announcement' ? 'It will appear under "What happens next" with the next approved update.' : 'It will appear on the site with the next approved update.'),
-      el('button', { class: 'secondary', onclick: home }, 'Done')))
+      el('button', { class: 'secondary', onclick: afterSave }, 'Done')))
     return
   }
   app.replaceChildren(el('section', { class: 'card' },
@@ -620,9 +682,9 @@ const saved = (event) => {
         app.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Posted'),
           el('p', {}, 'The banner is on the site.'),
           el('p', {}, el('a', { href: '/preview/index.html', target: '_blank' }, 'See it')),
-          el('button', { class: 'secondary', onclick: home }, 'Done')))
+          el('button', { class: 'secondary', onclick: afterSave }, 'Done')))
       } }, 'Post the banner'),
-      el('button', { class: 'secondary', onclick: home }, 'Not now'))))
+      el('button', { class: 'secondary', onclick: afterSave }, 'Not now'))))
 }
 
 // The hosted console signs people in with Google, and the server says who
@@ -670,7 +732,12 @@ if (signedIn) {
   who.value = signedIn
   document.querySelector('.who').replaceChildren(
     el('span', {}, 'Signed in as ', el('strong', {}, me?.title ? `${signedIn} (${me.title})` : signedIn)), ' ',
-    el('button', { class: 'linkish', onclick: async () => { await track(fetch('/auth/signout', { method: 'POST' }), { change: true }); location.reload() } }, 'Sign out'),
+    el('button', { class: 'linkish', onclick: async () => {
+      if (unsent.length && !openUpdate && await sendOverlay({ leaving: true }) === 'later') return
+      unsent = []
+      await track(fetch('/auth/signout', { method: 'POST' }), { change: true })
+      location.reload()
+    } }, 'Sign out'),
     who)
   who.hidden = true
 } else {

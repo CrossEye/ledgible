@@ -145,3 +145,13 @@ select.pick-doc { font: inherit; font-size: 14px; padding: 5px; max-width: 100%;
 body.sending button, body.sending label.button { pointer-events: none; opacity: 0.6; }
 body.sending { cursor: progress; }
 .loading { margin: 32px 0; color: var(--muted); }
+
+/* "Send for approval now?": an overlay over the console. */
+dialog.overlay { max-width: 560px; width: calc(100% - 40px); border: 0; border-radius: var(--radius); padding: 22px 26px; box-shadow: 0 12px 40px rgb(0 0 0 / 35%); color: var(--text); }
+dialog.overlay::backdrop { background: rgb(0 0 0 / 45%); }
+dialog.overlay h2 { margin: 0 0 var(--space); font: 600 21px var(--head); color: var(--ink); }
+dialog.overlay textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.overlay-steps { margin: 0 0 var(--space); padding-left: 22px; }
+/* Steps waiting for this person's approval, beside the manual. */
+.approvals-button { margin-left: auto; margin-right: var(--space); padding: 6px 14px; border: 2px solid var(--white); border-radius: 999px; background: var(--white); color: var(--ink); font: 700 15px var(--font); }
+.approvals-button .count { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--busy-bar); color: var(--ink); text-align: center; }
