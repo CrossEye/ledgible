@@ -91,6 +91,7 @@ const publishing = (sha = null) => {
     if (!line.isConnected && Date.now() - started > 2000) return
     const { run } = await api('/api/publishing').catch(() => ({ run: null }))
     if (!run) { if (!sha) line.remove(); else show('The site will be rebuilt shortly.'); return }
+    if (run.error) { show(`The site's builds could not be checked: ${run.error}.`); return }
     if (sha && run.sha !== sha) {
       if (Date.now() - started > 120000) { show("The site's build has not started yet. Check again later."); return }
       show('Starting to build the site…')

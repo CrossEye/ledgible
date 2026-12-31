@@ -68,6 +68,7 @@ export const makeWorker = (bundle) => {
     const res = await fetch(`https://api.github.com/repos/${env.REPO}/actions/runs?branch=${encodeURIComponent(env.BRANCH || 'main')}&event=push&per_page=1`, {
       headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'ledgible', authorization: `Bearer ${typeof t === 'function' ? await t() : t}` },
     })
+    if (res.status === 403 || res.status === 404) throw new Error(`GitHub would not show the site's builds (${res.status}); the GitHub App needs "Actions: Read" on ${env.REPO}`)
     if (!res.ok) throw new Error(`GitHub Actions: ${res.status}`)
     const r = (await res.json()).workflow_runs?.[0]
     return r ? { status: r.status, conclusion: r.conclusion, url: r.html_url, at: r.created_at, sha: r.head_sha } : null
@@ -207,7 +208,8 @@ export const makeWorker = (bundle) => {
           republish: async () => {},
           publish: async () => null,
           status: async () => ({ published: true, archived: [], url: env.SITE_URL }),
-          publishing: () => lastRun(env),
+          // Not being able to see the builds is no reason to fail the page.
+          publishing: () => lastRun(env).catch((e) => { console.error(`publishing: ${e.message}`); return { error: e.message } }),
         },
       })
       const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
