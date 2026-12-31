@@ -4,7 +4,10 @@
 //
 //   node tools/worker.mjs <instance> [--out work/worker] [--repo owner/name]
 //        [--branch main] [--year-dir data] [--site-url URL] [--name NAME]
-//        [--sign-in file.json] [--kv id] [--notice text] [--local]
+//        [--sign-in file.json] [--kv id] [--notice text] [--settings file] [--local]
+//
+// --settings names another settings file in the instance in place of
+// worker.json (a second deployment, such as a demo: worker-demo.json).
 //
 // Settings come from the instance's worker.json, then the flags:
 //   { "name": "ledgible-aes", "repo": "CrossEye/budget-aes",
@@ -64,7 +67,7 @@ const helpTexts = async (instance, cfg) => {
 }
 
 export const bundleWorker = async (instance, opts = {}) => {
-  const settings = { branch: 'main', yearDir: 'data', ...(await readFile(join(instance, 'worker.json'), 'utf8').then(JSON.parse, () => ({}))), ...opts }
+  const settings = { branch: 'main', yearDir: 'data', ...(await readFile(join(instance, opts.settings ?? 'worker.json'), 'utf8').then(JSON.parse, () => ({}))), ...opts }
   if (!settings.repo) throw new Error('No repository: give --repo, or "repo" in worker.json')
   const out = resolve(instance, settings.out ?? 'work/worker')
   const cfg = await consoleConfig(instance)
@@ -83,7 +86,7 @@ export const bundleWorker = async (instance, opts = {}) => {
   // templates, as text.
   const instanceFiles = {}
   for (const f of await readdir(instance)) {
-    if (f.endsWith('.json') && !/^(package|package-lock|worker)\.json$/.test(f)) instanceFiles[f] = await readFile(join(instance, f), 'utf8')
+    if (f.endsWith('.json') && !/^(package|package-lock|worker(-[\w-]+)?)\.json$/.test(f)) instanceFiles[f] = await readFile(join(instance, f), 'utf8')
   }
   Object.assign(instanceFiles, await textsUnder(instance, 'templates'), await textsUnder(instance, 'content'))
   const frameworkFiles = await textsUnder(FRAMEWORK, 'templates')
@@ -165,9 +168,9 @@ export const bundleWorker = async (instance, opts = {}) => {
 if (isMain(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     out: { type: 'string' }, repo: { type: 'string' }, branch: { type: 'string' }, 'year-dir': { type: 'string' },
-    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' }, kv: { type: 'string' }, notice: { type: 'string' },
+    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' }, kv: { type: 'string' }, notice: { type: 'string' }, settings: { type: 'string' },
   } })
-  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']), kv: values.kv, notice: values.notice }).filter(([, v]) => v !== undefined))
+  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']), kv: values.kv, notice: values.notice, settings: values.settings }).filter(([, v]) => v !== undefined))
   const r = await bundleWorker(resolve(positionals[0] ?? '.'), opts)
   console.log(`Worker ${r.name} in ${r.out}`)
 }
