@@ -1,0 +1,90 @@
+# Build the site and publish it with GitHub Pages, keeping every published
+# file on the "archive" branch. Copy into an instance as
+# .github/workflows/pages.yml.
+#
+# The framework (CrossEye/ledgible) is checked out beside the site, where
+# package.json's "file:../ledgible" expects it. The instance's package.json
+# names the build in a "build:published" script, a published build with
+# the archive, for example:
+#   node node_modules/ledgible/src/node/build.js . --published --archive ../archive --out dist
+#
+# Archive on publish: the archive branch holds every file ever published.
+# The build starts from it, so a snapshot once its morning has come is
+# never rendered again, and old downloads stay where links expect them.
+# After each build the new files are added to it.
+#
+# Commits from the console that publish nothing carry [skip ci], which
+# GitHub honors, so only approvals and banners start a build.
+#
+# A repository variable PAGES=off builds and archives without deploying
+# (for a test repository whose figures should not be public).
+
+name: Build and publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: CrossEye/ledgible
+          path: ledgible
+      - name: Get the archive of the site as published so far
+        working-directory: site
+        run: |
+          if git fetch --depth=1 origin archive:archive; then
+            git worktree add ../archive archive
+          else
+            git worktree add --orphan -b archive ../archive
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev
+        working-directory: ledgible
+      - run: npm ci
+        working-directory: site
+      - run: npm test
+        working-directory: site
+      - run: npm run build:published
+        working-directory: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+      - name: Keep what was built in the archive
+        working-directory: archive
+        run: |
+          cp -a ../site/dist/. .
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new to archive"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Archive the site as built from ${GITHUB_SHA::7}"
+          git push origin archive
+
+  deploy:
+    if: vars.PAGES != 'off'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
