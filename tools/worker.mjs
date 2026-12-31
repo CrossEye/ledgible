@@ -4,7 +4,7 @@
 //
 //   node tools/worker.mjs <instance> [--out work/worker] [--repo owner/name]
 //        [--branch main] [--year-dir data] [--site-url URL] [--name NAME]
-//        [--sign-in file.json] [--kv id] [--local]
+//        [--sign-in file.json] [--kv id] [--notice text] [--local]
 //
 // Settings come from the instance's worker.json, then the flags:
 //   { "name": "ledgible-aes", "repo": "CrossEye/budget-aes",
@@ -13,7 +13,8 @@
 //     "appId": 6470344, "installationId": 199543939, "kv": "<namespace id>",
 //     "googleClientId": "....apps.googleusercontent.com",
 //     "signIn": "../private/sign-in.json",
-//     "contact": "the site administrator" }
+//     "contact": "the site administrator",
+//     "notice": "A line under the console's header (none if empty)" }
 //
 // signIn (or --sign-in) is who may sign in, { "address": "Person's name" },
 // or the path of a JSON file holding that, relative to the instance. Each
@@ -118,7 +119,7 @@ export const bundleWorker = async (instance, opts = {}) => {
   const index = (await readFile(join(assets, 'index.html'), 'utf8'))
     .replace(/\{\{site\.name\}\}/g, cfg.site.name)
     .replace('</head>', '<meta name="ledgible-hosted" content="1">\n</head>')
-    .replace(/<p class="practice wrap">.*?<\/p>/, `<p class="practice wrap">Test version of the hosted console. Changes are saved to ${settings.repo}${settings.yearDir ? `/${settings.yearDir}` : ''}.</p>`)
+    .replace(/<p class="practice wrap">.*?<\/p>\n?/, settings.notice ? `<p class="practice wrap">${settings.notice.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</p>\n` : '')
   await writeFile(join(assets, 'index.html'), index)
   await writeFile(join(assets, 'help.html'), manual(await manualText(instance, cfg), cfg.site))
   // The privacy page names the body and whom to ask ("contact" in
@@ -164,9 +165,9 @@ export const bundleWorker = async (instance, opts = {}) => {
 if (isMain(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     out: { type: 'string' }, repo: { type: 'string' }, branch: { type: 'string' }, 'year-dir': { type: 'string' },
-    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' }, kv: { type: 'string' },
+    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' }, kv: { type: 'string' }, notice: { type: 'string' },
   } })
-  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']), kv: values.kv }).filter(([, v]) => v !== undefined))
+  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']), kv: values.kv, notice: values.notice }).filter(([, v]) => v !== undefined))
   const r = await bundleWorker(resolve(positionals[0] ?? '.'), opts)
   console.log(`Worker ${r.name} in ${r.out}`)
 }

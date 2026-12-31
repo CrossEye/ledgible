@@ -11,7 +11,7 @@ const tiny = join(import.meta.dirname, 'fixtures', 'tiny')
 test('an instance bundles into a Worker folder Wrangler can run', async () => {
   const out = await mkdtemp(join(tmpdir(), 'ledgible-worker-'))
   try {
-    const r = await bundleWorker(tiny, { out, repo: 'body/site', yearDir: 'data', siteUrl: 'https://example.org/budget/' })
+    const r = await bundleWorker(tiny, { out, repo: 'body/site', yearDir: 'data', siteUrl: 'https://example.org/budget/', notice: 'Test version. Changes are saved to body/site.' })
     assert.equal(r.name, 'ledgible-tiny')
     const w = JSON.parse((await readFile(join(out, 'wrangler.jsonc'), 'utf8')).replace(/^\/\/.*\n/, ''))
     assert.deepEqual(w.vars, { REPO: 'body/site', BRANCH: 'main', YEAR_DIR: 'data', SITE_URL: 'https://example.org/budget/', APP_ID: '', INSTALLATION_ID: '', GOOGLE_CLIENT_ID: '', SIGN_IN: {} })
@@ -24,7 +24,7 @@ test('an instance bundles into a Worker folder Wrangler can run', async () => {
     assert.ok(bundle.help && typeof bundle.help === 'object')
     const index = await readFile(join(out, 'assets', 'index.html'), 'utf8')
     assert.match(index, /Tiny Town/)
-    assert.match(index, /Changes are saved to body\/site\/data\./)
+    assert.match(index, /<p class="practice wrap">Test version\. Changes are saved to body\/site\.<\/p>/)
     assert.ok((await stat(join(out, 'assets', 'help.html'))).isFile())
     await assert.rejects(stat(join(out, '.dev.vars')), 'no local secrets unless asked')
   } finally { await rm(out, { recursive: true, force: true }) }
