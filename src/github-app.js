@@ -24,6 +24,9 @@ export const pkcs1to8 = (pkcs1) => {
 }
 
 export const importKey = (pem) => {
+  if (!/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(String(pem ?? ''))) {
+    return Promise.reject(new Error(`The GitHub App's private key is ${pem ? 'not a PEM private key' : 'missing or empty'}`))
+  }
   const bytes = der(pem)
   const pkcs8 = /BEGIN RSA PRIVATE KEY/.test(pem) ? pkcs1to8(bytes) : bytes
   return crypto.subtle.importKey('pkcs8', pkcs8, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'])

@@ -18,7 +18,17 @@ who.addEventListener('change', () => { if (!AS) localStorage.setItem('who', who.
 const api = async (path, data) => {
   const headers = { 'x-ledgible-as': encodeURIComponent(who.value ?? '') }
   const res = await fetch(path, data ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(data) } : { headers })
-  return res.json()
+  const body = await res.json().catch(() => ({ problems: [`The console's server did not answer properly (${res.status}).`] }))
+  // A failure of the server itself (not a problem with what was entered)
+  // is shown at once, rather than leaving the page half drawn.
+  if (res.status >= 500) {
+    document.getElementById('app').prepend(Object.assign(document.createElement('p'), {
+      className: 'server-error', role: 'alert',
+      textContent: `Something went wrong on the console's server: ${(body.problems ?? []).join(' ') || res.status}`,
+    }))
+    throw new Error(`${path}: ${res.status}`)
+  }
+  return body
 }
 
 // el('p', { class: 'x' }, 'text', child, ...)

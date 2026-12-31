@@ -41,3 +41,9 @@ test('a refused token says why', async () => {
   const token = appToken({ appId: 1, installationId: 42, privateKey: pkcs8, fetch: async () => new Response('{"message":"Bad credentials"}', { status: 401 }) })
   await assert.rejects(token(), /401 .*Bad credentials/)
 })
+
+test('a missing or malformed key says so', async () => {
+  await assert.rejects(importKey(''), /missing or empty/)
+  await assert.rejects(importKey(undefined), /missing or empty/)
+  await assert.rejects(importKey('not a key'), /not a PEM private key/)
+})

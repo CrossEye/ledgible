@@ -133,6 +133,20 @@ export const makeWorker = (bundle) => {
       return new Response(JSON.stringify({ name }), { headers: { 'content-type': 'application/json', 'set-cookie': cookie(value, SESSION_HOURS * 3600) } })
     },
     'POST /auth/signout': async () => new Response('{}', { headers: { 'content-type': 'application/json', 'set-cookie': cookie('', 0) } }),
+    // Can the Worker reach the year? Says only that, for whoever looks
+    // after the console; the reason goes to the Worker's log.
+    'GET /auth/health': async (request, env) => {
+      try {
+        const head = await yearFiles(env).head()
+        return json(200, { github: 'ok', commit: head.slice(0, 7) })
+      } catch (e) {
+        // The key's shape, never its content: which header, how long.
+        const k = env.GITHUB_TOKEN ? null : String(env.GITHUB_APP_KEY ?? '')
+        const shape = k === null ? 'using GITHUB_TOKEN' : `key: ${k.length} chars, ${k.split(/\r?\n/).length} lines, header ${JSON.stringify(k.match(/-----BEGIN [A-Z ]+-----/)?.[0] ?? null)}, footer ${JSON.stringify(k.match(/-----END [A-Z ]+-----/)?.[0] ?? null)}, literal backslash-n: ${k.includes('\\n')}`
+        console.error(`health: ${e.message} (${shape})`)
+        return json(503, { github: 'failed', status: e.status ?? null })
+      }
+    },
   }
 
   const servePreview = async (env, rel) => {
@@ -185,6 +199,7 @@ export const makeWorker = (bundle) => {
       })
       const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {}
       const r = await handle({ method: request.method, path, body, who })
+      if (r?.status >= 500) console.error(`${request.method} ${path}: ${r.body?.problems?.join(' ')}`)
       return r ? json(r.status, r.body) : json(404, { problems: ['No such request.'] })
     },
   }
