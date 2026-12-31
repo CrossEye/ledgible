@@ -32,6 +32,7 @@
       "voted": " voted {yes} to {no} to set",
       "set": " set",
       "reduction": ", {reduction} less",
+      "increase": ", {increase} more",
       "idPrefix": "cap",
       "step": {
         "short": "Cap, {date}",

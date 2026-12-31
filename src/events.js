@@ -211,14 +211,24 @@ const version = (w, docs) => ({
 })
 
 // amount: { label, questions, banner, timeline, voted, set, reduction,
-// step: { short, label }, over (the check when it rises) }. Values: {date}
-// {amount}; timeline also {voted} (the vote, or the plain verb, from the
-// templates "voted" and "set") and {reduction} (", a reduction of $X" from
-// "reduction", or empty).
+// increase, step: { short, label }, over (the check when it rises) }.
+// Values: {date} {amount}; timeline also {voted} (the vote, or the plain
+// verb, from the templates "voted" and "set") and {reduction} (the change
+// from the previous amount: ", a reduction of $X" from "reduction" when it
+// falls, ", an increase of $X" from "increase" when it rises, else empty;
+// the template's {reduction} or {increase} is the difference).
 // With parts ({ parts: { id: { option, phrase, component } } }) it asks
 // which part the amount is for; templates then have {part}, and the step
 // is that component's amount (components.js), compared with its previous
 // amount.
+// The change from the previous amount, in the type's words.
+const change = (w, before, now) => {
+  if (!before || now === before) return ''
+  return now < before
+    ? say(w.reduction, { reduction: money(before - now) })
+    : w.increase ? say(w.increase, { increase: money(now - before) }) : ''
+}
+
 const amount = (w, docs) => ({
   kind: 'amount',
   questions: [
@@ -249,7 +259,7 @@ const amount = (w, docs) => ({
       text: say(w.timeline, {
         date: monthDay(a.date), amount: money(a.amount), part: w.parts?.[a.part]?.phrase ?? '',
         voted: a.yes ? say(w.voted, { yes: a.yes, no: a.no }) : w.set,
-        reduction: before ? say(w.reduction, { reduction: money(before - Number(a.amount)) }) : '',
+        reduction: change(w, before, Number(a.amount)),
       }),
     }
   },

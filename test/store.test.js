@@ -95,4 +95,5 @@ test('an amount higher than the last one saves, with a warning for the approver'
   const r = await year.record({ type: 'cap', answers: { date: '2027-05-10', amount: '2000' }, by: 'Clerk' })
   assert.equal(r.problems, undefined)
   assert.deepEqual(r.event.warnings, ['This is more than the previous amount ($1,925). Make sure it is the amount voted.'])
+  assert.equal(r.event.timeline.text, 'The Council set a cap of $2,000, $75 more.')
 }))
