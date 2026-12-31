@@ -4,7 +4,7 @@
 //
 //   node tools/worker.mjs <instance> [--out work/worker] [--repo owner/name]
 //        [--branch main] [--year-dir data] [--site-url URL] [--name NAME]
-//        [--sign-in file.json] [--local]
+//        [--sign-in file.json] [--kv id] [--local]
 //
 // Settings come from the instance's worker.json, then the flags:
 //   { "name": "ledgible-aes", "repo": "CrossEye/budget-aes",
@@ -156,9 +156,9 @@ export const bundleWorker = async (instance, opts = {}) => {
 if (isMain(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     out: { type: 'string' }, repo: { type: 'string' }, branch: { type: 'string' }, 'year-dir': { type: 'string' },
-    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' },
+    'site-url': { type: 'string' }, name: { type: 'string' }, local: { type: 'boolean' }, 'sign-in': { type: 'string' }, kv: { type: 'string' },
   } })
-  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']) }).filter(([, v]) => v !== undefined))
+  const opts = Object.fromEntries(Object.entries({ out: values.out, repo: values.repo, branch: values.branch, yearDir: values['year-dir'], siteUrl: values['site-url'], name: values.name, local: values.local, signIn: values['sign-in'] && resolve(values['sign-in']), kv: values.kv }).filter(([, v]) => v !== undefined))
   const r = await bundleWorker(resolve(positionals[0] ?? '.'), opts)
   console.log(`Worker ${r.name} in ${r.out}`)
 }
