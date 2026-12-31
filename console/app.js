@@ -690,9 +690,19 @@ const saved = (event) => {
 // The hosted console signs people in with Google, and the server says who
 // they are; "Who are you?" becomes "Signed in as". Locally (and in a local
 // test of the hosted one) the person is chosen from the list, as before.
+// A recorded demo's panes open with ?demo=KEY (once, then the key leaves
+// the address) and ?as=NAME, and act as that person.
 const HOSTED = !!document.querySelector('meta[name="ledgible-hosted"]')
+const demoKey = new URLSearchParams(location.search).get('demo')
+if (HOSTED && demoKey) {
+  await track(fetch('/auth/demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: demoKey }) }))
+  const clean = new URL(location.href)
+  clean.searchParams.delete('demo')
+  history.replaceState(null, '', clean)
+}
 const auth = HOSTED ? await track(fetch('/auth/config').then((r) => r.json())) : null
-const signedIn = auth && !auth.local ? auth.name : null
+const choosing = !!(auth?.local || auth?.demo)
+const signedIn = auth && !choosing ? auth.name : null
 
 // The sign-in screen. It never resolves: a successful sign-in reloads the
 // page.
@@ -721,7 +731,7 @@ const signIn = () => new Promise(() => {
   s.onerror = () => { msg.textContent = 'Google sign-in could not be loaded. Please check your connection and reload.' }
   document.head.append(s)
 })
-if (HOSTED && !auth.local && !signedIn) await signIn()
+if (HOSTED && !choosing && !signedIn) await signIn()
 
 // Names and what each may do come from the instance's people and workflow.
 HELP = await api('/api/help')

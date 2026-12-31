@@ -4,11 +4,13 @@
 // into each.
 //
 //   node <ledgible>/src/node/build.js [instance] [--out dist] [--data data]
-//        [--today YYYY-MM-DD] [--published [--archive dir]]
+//        [--today YYYY-MM-DD | --today-file file] [--published [--archive dir]]
 //
 // The instance defaults to the current folder, --out to <instance>/dist.
 // --today fixes the date the current site is built as of (it decides what
-// is still upcoming); it defaults to today.
+// is still upcoming); it defaults to today. --today-file takes it from a
+// JSON file's "today" when the file is there (a demo's clock,
+// data/demo-today.json), else today.
 //
 // --archive (with --published) is the site as published so far, every file
 // ever published (GitHub Actions keeps it on an "archive" branch). It is
@@ -16,7 +18,7 @@
 // come is frozen, never rendered again; any other snapshot the year lists
 // is rendered. Afterwards the output is the next archive.
 
-import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { isMain } from './main.js'
 import { buildVariant } from '../site.js'
@@ -70,7 +72,9 @@ if (isMain(import.meta.url)) {
   const args = process.argv.slice(2)
   const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : undefined }
   const published = args.includes('--published') && !!args.splice(args.indexOf('--published'), 1)
-  const opts = { out: flag('--out'), data: flag('--data'), today: flag('--today'), archive: flag('--archive'), published }
+  const todayFile = flag('--today-file')
+  const fromFile = todayFile ? await readFile(resolve(todayFile), 'utf8').then((t) => JSON.parse(t).today, () => undefined) : undefined
+  const opts = { out: flag('--out'), data: flag('--data'), today: flag('--today') ?? fromFile, archive: flag('--archive'), published }
   const instance = resolve(args[0] ?? '.')
   for (const r of await build(instance, { ...opts, out: opts.out && resolve(opts.out), data: opts.data && resolve(opts.data), archive: opts.archive && resolve(opts.archive) })) {
     console.log(`built ${r.pages} pages in ${r.views} views${r.variant === 'main' ? '' : ` (${r.variant})`}`)

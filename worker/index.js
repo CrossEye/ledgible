@@ -19,6 +19,14 @@
 //   SESSION_KEY                signs session cookies (secret)
 //   LOCAL_DEV                  '1' (in .dev.vars only): act as whoever the
 //                              page says, as the local console does
+//   DEMO_KEY                   a demo deployment only (secret): a browser
+//                              that presents it (POST /auth/demo) gets a demo
+//                              cookie, and its panes then act as whoever
+//                              their address names (?as=), for a recorded
+//                              demo. With it come the demo clock (the year
+//                              folder's demo-today.json), POST
+//                              /api/demo/today and /api/demo/reset, and
+//                              /site/ passed through from SITE_URL.
 //   LEDGIBLE                   a KV namespace: uploads waiting to be saved,
 //                              and rendered previews
 //   ASSETS                     the console's pages
@@ -31,7 +39,7 @@
 import { consoleApi } from '../src/console/api.js'
 import { store } from '../src/console/store.js'
 import { appToken } from '../src/github-app.js'
-import { githubFiles } from '../src/github-files.js'
+import { githubFiles, githubRequest } from '../src/github-files.js'
 import { cookieValue, googleKeys, personFor, readSession, SignInError, signSession, verifyGoogle } from '../src/signin.js'
 import { consoleConfigWith, filesReader, loadInstanceWith, loadPagesWith, memoryReader } from '../src/load.js'
 import { readGrid } from '../src/node/read-grid.js'
@@ -44,6 +52,23 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 const UPLOAD_TTL = 60 * 60 // an hour to finish a form
 const SESSION = 'ledgible_session'
 const SESSION_HOURS = 8
+const DEMO = 'ledgible_demo'
+const DEMO_HOURS = 12
+
+// A demo's time of day: office hours on the demo date, 9:00 a.m. when the
+// date was set and a minute for every ten real seconds after, until 5:59
+// p.m., in Connecticut's time.
+const zone = (date) => {
+  const name = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' })
+    .formatToParts(new Date(`${date}T12:00:00Z`)).find((p) => p.type === 'timeZoneName')?.value ?? 'GMT-5'
+  const [, sign = '-', h = '5'] = name.match(/GMT([+-])(\d+)/) ?? []
+  return `${sign}${h.padStart(2, '0')}:00`
+}
+export const officeHours = (clock, now = Date.now()) => {
+  const minutes = Math.min(9 * 60 + Math.floor((now - Date.parse(clock.setAt)) / 10000), 17 * 60 + 59)
+  const pad = (n) => String(n).padStart(2, '0')
+  return new Date(`${clock.today}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00${zone(clock.today)}`).toISOString()
+}
 const PREVIEW_TTL = 24 * 60 * 60
 
 export const makeWorker = (bundle) => {
@@ -79,7 +104,7 @@ export const makeWorker = (bundle) => {
   // The preview of the year at its branch's head: every variant's pages,
   // rendered once per commit and kept (memory, then KV). Workbooks for table
   // downloads are left out of previews.
-  const preview = async (env, files) => {
+  const preview = async (env, files, day = today()) => {
     const sha = await files.head()
     if (previews.has(sha)) return previews.get(sha)
     const kept = await env.LEDGIBLE.get(`preview:${sha}`, 'json')
@@ -90,7 +115,7 @@ export const makeWorker = (bundle) => {
       const out = {}
       for (const [variant, vc] of Object.entries(i.cats.variants)) {
         const pages = await loadPagesWith(inst, i.year.pages ?? 'pages', variant)
-        const r = buildVariant({ ...i, variant, pages, published: false, today: today() })
+        const r = buildVariant({ ...i, variant, pages, published: false, today: day })
         const root = (vc.path ?? '/').replace(/^\/+/, '')
         for (const f of r.files) out[`${root}${f.path}`] = f.text
       }
@@ -105,6 +130,13 @@ export const makeWorker = (bundle) => {
   }
 
   const today = () => new Date().toISOString().slice(0, 10)
+  // The demo clock, { today, setAt }, from the year folder; null when not a
+  // demo or not set.
+  const demoClock = async (env, files) => {
+    if (!env.DEMO_KEY) return null
+    const b = await files.read('demo-today.json')
+    return b ? JSON.parse(b.toString('utf8')) : null
+  }
 
   const kvUploads = (env) => ({
     get: (k) => env.LEDGIBLE.get(`upload:${k}`, 'json'),
@@ -116,10 +148,20 @@ export const makeWorker = (bundle) => {
   const listed = (name) => bundle.people.includes(name)
   const signInList = (env) => (typeof env.SIGN_IN === 'string' ? JSON.parse(env.SIGN_IN || '{}') : env.SIGN_IN ?? {})
 
+  // A browser that presented the demo key (demo deployments only).
+  const isDemo = async (request, env) => !!env.DEMO_KEY
+    && !!(await readSession(cookieValue(request.headers.get('cookie'), DEMO), env.SESSION_KEY))?.demo
+  const asHeader = (request) => decodeURIComponent(request.headers.get('x-ledgible-as') ?? '') || null
+
   // Who is acting: the signed-in person, still on the sign-in list and in
-  // people.json; in a local test, whoever the page says.
+  // people.json; in a local test, whoever the page says; in a demo, whoever
+  // the pane's address names, if they are in people.json.
   const whoFor = async (request, env) => {
-    if (env.LOCAL_DEV === '1') return decodeURIComponent(request.headers.get('x-ledgible-as') ?? '') || null
+    if (env.LOCAL_DEV === '1') return asHeader(request)
+    if (await isDemo(request, env)) {
+      const name = asHeader(request)
+      if (name && listed(name)) return name
+    }
     const s = await readSession(cookieValue(request.headers.get('cookie'), SESSION), env.SESSION_KEY)
     if (!s) return null
     return personFor(s.email, signInList(env)) === s.name && listed(s.name) ? s.name : null
@@ -129,7 +171,14 @@ export const makeWorker = (bundle) => {
   const auth = {
     'GET /auth/config': async (request, env) => {
       const name = await whoFor(request, env)
-      return json(200, { clientId: env.GOOGLE_CLIENT_ID ?? null, name, local: env.LOCAL_DEV === '1' })
+      return json(200, { clientId: env.GOOGLE_CLIENT_ID ?? null, name, local: env.LOCAL_DEV === '1', demo: await isDemo(request, env) })
+    },
+    // The demo key, presented once by a demo's page: a cookie saying so.
+    'POST /auth/demo': async (request, env) => {
+      const { key } = await request.json().catch(() => ({}))
+      if (!env.DEMO_KEY || key !== env.DEMO_KEY) return json(403, { problems: ['Not a demo key for this console.'] })
+      const value = await signSession({ demo: true }, env.SESSION_KEY, { hours: DEMO_HOURS })
+      return new Response('{"demo":true}', { headers: { 'content-type': 'application/json', 'set-cookie': `${DEMO}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DEMO_HOURS * 3600}` } })
     },
     'POST /auth/google': async (request, env) => {
       const { credential } = await request.json().catch(() => ({}))
@@ -162,7 +211,40 @@ export const makeWorker = (bundle) => {
     },
   }
 
-  const servePreview = async (env, rel) => {
+  // A demo's own requests, for a browser that presented the key.
+  const demoRoutes = {
+    // The demo clock: committed to the year folder (no build), so the
+    // console, previews and the next published build all see it.
+    'POST /api/demo/today': async (request, env) => {
+      const { date } = await request.json().catch(() => ({}))
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) return json(400, { problems: ['Not a date.'] })
+      const files = yearFiles(env)
+      files.discard()
+      await files.write('demo-today.json', `${JSON.stringify({ today: date, setAt: new Date().toISOString() }, null, 2)}\n`)
+      await files.commit({ message: `Set the demo's date to ${date}`, by: 'Demo', skipCi: true })
+      return json(200, { today: date })
+    },
+    // Back to the start: the branch to the tag demo-start, and the archive
+    // of the published site deleted, so the next build begins it afresh.
+    'POST /api/demo/reset': async (request, env) => {
+      const gh = githubRequest({ repo: env.REPO, token: tokenFor(env) })
+      const ref = await gh('GET', '/git/ref/tags/demo-start')
+      const sha = ref.object.type === 'tag' ? (await gh('GET', `/git/tags/${ref.object.sha}`)).object.sha : ref.object.sha
+      await gh('PATCH', `/git/refs/heads/${env.BRANCH || 'main'}`, { sha, force: true })
+      await gh('DELETE', '/git/refs/heads/archive').catch((e) => { if (e.status !== 404 && e.status !== 422) throw e })
+      return json(200, { reset: true, commit: sha.slice(0, 7) })
+    },
+  }
+
+  // A demo shows the published site on the console's own origin, so its
+  // stage can reach into it; what it shows is the site on GitHub Pages.
+  const passSite = async (env, rel) => {
+    const res = await fetch(`${env.SITE_URL.replace(/\/$/, '')}/${rel}`, { headers: { 'cache-control': 'no-cache' }, cf: { cacheTtl: 0 } })
+    const headers = new Headers({ 'content-type': res.headers.get('content-type') ?? mime(rel), 'cache-control': 'no-store' })
+    return new Response(res.body, { status: res.status, headers })
+  }
+
+  const servePreview = async (env, rel, day) => {
     const files = yearFiles(env)
     // Files uploaded to the year are linked as files/<name> in any variant.
     const up = rel.match(/(?:^|\/)files\/(.+)$/)
@@ -170,7 +252,7 @@ export const makeWorker = (bundle) => {
       const b = await files.read(`files/${up[1]}`)
       return b ? new Response(b, { headers: { 'content-type': mime(up[1]) } }) : new Response('Not found', { status: 404 })
     }
-    const p = await preview(env, files)
+    const p = await preview(env, files, day)
     if (p.error) return new Response(`The preview could not be built: ${p.error}`, { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } })
     const path = !rel || rel.endsWith('/') ? `${rel}index.html` : rel.includes('.') ? rel : `${rel}/index.html`
     if (p.files[path] === undefined) return new Response('Not found', { status: 404 })
@@ -181,7 +263,10 @@ export const makeWorker = (bundle) => {
     async fetch (request, env, ctx) {
       const url = new URL(request.url)
       const path = decodeURIComponent(url.pathname)
-      if (path.startsWith('/site/')) return Response.redirect(`${env.SITE_URL.replace(/\/$/, '')}/${path.slice(6).replace(/index\.html$/, '')}`, 302)
+      if (path.startsWith('/site/')) {
+        if (env.DEMO_KEY && await isDemo(request, env)) return passSite(env, url.pathname.slice(6) + url.search)
+        return Response.redirect(`${env.SITE_URL.replace(/\/$/, '')}/${path.slice(6).replace(/index\.html$/, '')}`, 302)
+      }
       // A change only from the console's own pages.
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         const origin = request.headers.get('origin')
@@ -192,18 +277,28 @@ export const makeWorker = (bundle) => {
       const isApi = path.startsWith('/api/')
       const isPreview = path.startsWith('/preview/')
       if (!isApi && !isPreview) return env.ASSETS.fetch(request)
+      const demo = await isDemo(request, env)
+      const d = demoRoutes[`${request.method} ${path}`]
+      if (d) return demo ? d(request, env) : json(403, { problems: ['Only a demo may do that.'] })
       const who = await whoFor(request, env)
-      if (!who) return json(401, { problems: ['Please sign in.'] })
-      if (isPreview) return servePreview(env, path.slice(9))
+      // A demo's preview needs no one in particular: its panes open it
+      // without their names.
+      if (!who && !(isPreview && demo)) return json(401, { problems: ['Please sign in.'] })
+      const files = yearFiles(env)
+      const clock = await demoClock(env, files)
+      const day = clock?.today ?? today()
+      if (isPreview) return servePreview(env, path.slice(9), day)
 
       cfg ??= await consoleConfigWith(inst, readGrid)
-      const files = yearFiles(env)
       const handle = consoleApi({
-        year: store(files, cfg), files, cfg, uploads: kvUploads(env), help: async () => bundle.help, today, stamp: () => new Date().toISOString(), snapshots: true,
+        year: store(files, cfg), files, cfg, uploads: kvUploads(env), help: async () => bundle.help,
+        today: () => day,
+        stamp: () => (clock ? officeHours(clock) : new Date().toISOString()),
+        snapshots: true,
         site: {
           // The preview renders when first asked for, once per commit.
           rebuild: async () => null,
-          error: async () => (await preview(env, yearFiles(env))).error,
+          error: async () => (await preview(env, yearFiles(env), day)).error,
           // Publishing is the commit itself: GitHub Actions builds the site.
           republish: async () => {},
           publish: async () => null,

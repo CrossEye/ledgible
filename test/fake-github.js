@@ -33,10 +33,17 @@ export const fakeGitHub = (files = {}, { branch = 'main' } = {}) => {
 
   const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
+  const tags = new Map()
   const handle = (method, path, body) => {
     let m
     if (method === 'GET' && (m = path.match(/^\/git\/ref\/heads\/(.+)$/))) {
       return refs.has(m[1]) ? json(200, { object: { sha: refs.get(m[1]) } }) : json(404, { message: 'Not Found' })
+    }
+    if (method === 'GET' && (m = path.match(/^\/git\/ref\/tags\/(.+)$/))) {
+      return tags.has(m[1]) ? json(200, { object: { sha: tags.get(m[1]), type: 'commit' } }) : json(404, { message: 'Not Found' })
+    }
+    if (method === 'DELETE' && (m = path.match(/^\/git\/refs\/heads\/(.+)$/))) {
+      return refs.delete(m[1]) ? new Response(null, { status: 204 }) : json(422, { message: 'Reference does not exist' })
     }
     if (method === 'PATCH' && (m = path.match(/^\/git\/refs\/heads\/(.+)$/))) {
       if (!commits.has(body.sha)) return json(422, { message: 'Object does not exist' })
@@ -91,5 +98,10 @@ export const fakeGitHub = (files = {}, { branch = 'main' } = {}) => {
     refs.set(b, putCommit({ tree: putTree(t), parents: [parent], message }))
   }
 
-  return { fetch, calls, filesAt, log, push }
+  // A lightweight tag at a branch's head; a branch at a commit.
+  const tag = (name, b = branch) => tags.set(name, refs.get(b))
+  const setBranch = (name, sha) => refs.set(name, sha)
+  const head = (b = branch) => refs.get(b) ?? null
+
+  return { fetch, calls, filesAt, log, push, tag, setBranch, head }
 }

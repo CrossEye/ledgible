@@ -66,6 +66,28 @@ export class GitHubError extends Error {
   }
 }
 
+// A call to the GitHub API for one repository: request(method, path, body)
+// resolves to the JSON (null for 204) or fails with a GitHubError.
+export const githubRequest = ({ repo, token, fetch = globalThis.fetch, api = 'https://api.github.com' }) => async (method, path, body) => {
+  const t = typeof token === 'function' ? await token() : token
+  const res = await fetch(`${api}/repos/${repo}${path}`, {
+    method,
+    headers: {
+      accept: 'application/vnd.github+json',
+      'x-github-api-version': '2022-11-28',
+      'user-agent': 'ledgible',
+      ...(t ? { authorization: `Bearer ${t}` } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (res.ok) return res.status === 204 ? null : res.json()
+  const text = await res.text().catch(() => '')
+  let msg = text
+  try { msg = JSON.parse(text).message ?? text } catch {}
+  throw new GitHubError(`GitHub ${method} ${path}: ${res.status} ${msg}`, { status: res.status })
+}
+
 export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = globalThis.fetch, api = 'https://api.github.com', cache = {} }) => {
   const blobs = cache.blobs ?? new Map() // sha -> Uint8Array
   const trees = cache.trees ?? new Map() // tree sha -> Map(path -> { sha, mode })
@@ -73,25 +95,7 @@ export const githubFiles = ({ repo, branch = 'main', dir = '', token, fetch = gl
   const root = clean(dir)
   const full = (p) => join(root, p)
 
-  const request = async (method, path, body) => {
-    const t = typeof token === 'function' ? await token() : token
-    const res = await fetch(`${api}/repos/${repo}${path}`, {
-      method,
-      headers: {
-        accept: 'application/vnd.github+json',
-        'x-github-api-version': '2022-11-28',
-        'user-agent': 'ledgible',
-        ...(t ? { authorization: `Bearer ${t}` } : {}),
-        ...(body ? { 'content-type': 'application/json' } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    })
-    if (res.ok) return res.status === 204 ? null : res.json()
-    const text = await res.text().catch(() => '')
-    let msg = text
-    try { msg = JSON.parse(text).message ?? text } catch {}
-    throw new GitHubError(`GitHub ${method} ${path}: ${res.status} ${msg}`, { status: res.status })
-  }
+  const request = githubRequest({ repo, token, fetch, api })
 
   // The branch's head: its commit, and every file in it (path -> blob sha).
   const head = async () => {

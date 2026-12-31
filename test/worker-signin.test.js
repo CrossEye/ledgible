@@ -63,7 +63,7 @@ test('without a session, only the static pages and sign-in answer', async () => 
   assert.equal((await call('/api/events')).status, 401)
   assert.equal((await call('/preview/')).status, 401)
   const c = await (await call('/auth/config')).json()
-  assert.deepEqual(c, { clientId: 'client-1', name: null, local: false })
+  assert.deepEqual(c, { clientId: 'client-1', name: null, local: false, demo: false })
 })
 
 test('a listed address signs in as its person, with a strict cookie', async () => {
