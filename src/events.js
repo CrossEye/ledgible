@@ -231,10 +231,15 @@ const amount = (w, docs) => ({
   ],
   check: (a, ctx = {}) => {
     const problems = []
-    const before = w.parts ? ctx.previousParts?.[w.parts[a.part]?.component ?? a.part] : ctx.previousAmount
-    if (before && Number(a.amount) > before) problems.push('This is more than the previous amount. Is that right?')
     if ((a.yes === undefined || a.yes === '') !== (a.no === undefined || a.no === '')) problems.push('Give both vote counts, or neither.')
     return problems
+  },
+  // More than before is unusual but possible (a board may restore money it
+  // cut): a warning to read, kept with the step for the approver, not a
+  // problem that blocks saving.
+  warn: (a, ctx = {}) => {
+    const before = w.parts ? ctx.previousParts?.[w.parts[a.part]?.component ?? a.part] : ctx.previousAmount
+    return before && Number(a.amount) > before ? [`This is more than the previous amount (${money(before)}). Make sure it is the amount voted.`] : []
   },
   banner: (a) => say(w.banner, { date: monthDay(a.date), amount: money(a.amount), part: w.parts?.[a.part]?.phrase ?? '' }),
   timeline: (a, ctx = {}) => {

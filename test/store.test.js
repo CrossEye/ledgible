@@ -87,3 +87,12 @@ test('an uploaded table waits for approval, then takes the place of one with its
     assert.match(await csvOf(), /Roads,1700/)
   } finally { await rm(out, { recursive: true, force: true }) }
 }))
+
+test('an amount higher than the last one saves, with a warning for the approver', () => withYear(async (dir, year) => {
+  const d = await year.draft('cap', { date: '2027-05-10', amount: '2000' })
+  assert.deepEqual(d.problems, [])
+  assert.equal(d.warnings.length, 1)
+  const r = await year.record({ type: 'cap', answers: { date: '2027-05-10', amount: '2000' }, by: 'Clerk' })
+  assert.equal(r.problems, undefined)
+  assert.deepEqual(r.event.warnings, ['This is more than the previous amount ($1,925). Make sure it is the amount voted.'])
+}))
