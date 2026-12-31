@@ -574,7 +574,8 @@ const signIn = () => new Promise(() => {
   const button = el('div', { class: 'gsi' })
   const msg = el('p', { class: 'problems', role: 'alert' })
   app.replaceChildren(el('section', { class: 'card' }, el('h2', {}, 'Sign in'),
-    el('p', {}, 'Sign in with the Google account the site administrator added for you.'), button, msg))
+    el('p', {}, 'Sign in with the Google account the site administrator added for you.'), button, msg,
+    el('p', { class: 'meta' }, el('a', { href: '/privacy.html' }, 'How the console uses your information'))))
   if (!auth.clientId) { msg.textContent = 'Sign-in is not set up for this console yet.'; return }
   const s = document.createElement('script')
   s.src = 'https://accounts.google.com/gsi/client'

@@ -12,7 +12,8 @@
 //     "siteUrl": "https://crosseye.github.io/budget-aes/",
 //     "appId": 6470344, "installationId": 199543939, "kv": "<namespace id>",
 //     "googleClientId": "....apps.googleusercontent.com",
-//     "signIn": "../private/sign-in.json" }
+//     "signIn": "../private/sign-in.json",
+//     "contact": "the site administrator" }
 //
 // signIn (or --sign-in) is who may sign in, { "address": "Person's name" },
 // or the path of a JSON file holding that, relative to the instance. Each
@@ -73,7 +74,8 @@ export const bundleWorker = async (instance, opts = {}) => {
   const names = new Set(cfg.people.people.map((p) => p.name))
   const strangers = Object.values(signIn).filter((n) => !names.has(n))
   if (strangers.length) throw new Error(`Not in people.json: ${strangers.join(', ')}`)
-  await rm(out, { recursive: true, force: true })
+  // Empty the folder rather than remove it: a terminal may be sitting in it.
+  for (const f of await readdir(out).catch(() => [])) await rm(join(out, f), { recursive: true, force: true })
   await mkdir(join(out, 'assets'), { recursive: true })
 
   // The instance's configuration, templates and pages, and the framework's
@@ -119,6 +121,12 @@ export const bundleWorker = async (instance, opts = {}) => {
     .replace(/<p class="practice wrap">.*?<\/p>/, `<p class="practice wrap">Test version of the hosted console. Changes are saved to ${settings.repo}${settings.yearDir ? `/${settings.yearDir}` : ''}.</p>`)
   await writeFile(join(assets, 'index.html'), index)
   await writeFile(join(assets, 'help.html'), manual(await manualText(instance, cfg), cfg.site))
+  // The privacy page names the body and whom to ask ("contact" in
+  // worker.json: a name, or a name and address).
+  const privacy = (await readFile(join(assets, 'privacy.html'), 'utf8'))
+    .replace(/\{\{site\.name\}\}/g, cfg.site.name)
+    .replace(/\{\{contact\}\}/g, settings.contact ?? 'the site administrator')
+  await writeFile(join(assets, 'privacy.html'), privacy)
   for (const f of ['help.json', 'help.md']) await rm(join(assets, f), { force: true })
   const variants = JSON.parse(instanceFiles['categories.json'] ?? 'null')?.variants
     ?? (await import(new URL(`file:///${posix(join(instance, 'categories.mjs'))}`).href).then((m) => m.default.variants, () => ({ main: { path: '/' } })))

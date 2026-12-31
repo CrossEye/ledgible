@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Budget console | {{site.name}}</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="top-row"><h1>Budget console: privacy</h1><a class="manual" href="/">Back to the console</a></div></div></header>
+<main class="wrap manual-page">
+<p>This console is where the people responsible for the {{site.name}} budget site
+record each step of the budget and publish updates to the site. It is not for
+the public: only people the site administrator has listed can sign in. This
+page says what it keeps about them.</p>
+
+<h2>Signing in</h2>
+<p>You sign in with your Google account. Google tells the console your email
+address and confirms that it is yours; the console never sees your Google
+password. The console checks the address against its list of the people who
+keep the site, and refuses any address not on it.</p>
+<p>Once you are signed in, the console keeps a cookie in your browser with your
+name and email address, signed so that it cannot be altered, for eight hours
+or until you sign out. It sets no other cookies.</p>
+
+<h2>What is recorded when you act</h2>
+<p>The budget's history is a public record, and the console keeps a full account
+of it. When you record a step, prepare or approve an update, post a banner, or
+correct something, the console records your name (as it appears on the
+console's list, not as Google gives it) and the time, with what you did. This
+is kept in the year's record, which is stored in a GitHub repository, so that
+anyone keeping the site can see who did what and when. Files you upload are
+kept as part of that record. What appears on the public site is what the
+updates publish; the console's own record of who did what is not part of it.</p>
+<p>A spreadsheet you upload waits on the console's host for up to an hour while
+you finish the form, then is discarded unless you save it.</p>
+
+<h2>What the console does not do</h2>
+<ul>
+<li>It does not use advertising, analytics, or tracking of any kind.</li>
+<li>It does not sell or share your information with anyone.</li>
+<li>It does not ask Google for anything but your name and email address, and
+  uses only the address.</li>
+</ul>
+
+<h2>Where it runs</h2>
+<p>The console runs on Cloudflare, which keeps ordinary technical logs of
+requests (such as the time, the page asked for, and the address it came from)
+for a few days, to find and fix problems. The year's record is stored on GitHub.
+Each has its own privacy policy.</p>
+
+<h2>Questions</h2>
+<p>To ask what is recorded about you, or to be taken off the console's list,
+contact {{contact}}.</p>
+</main>
+</body>
+</html>

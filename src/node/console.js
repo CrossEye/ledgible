@@ -196,7 +196,9 @@ export const startConsole = async (instance, { data, port = 8760, open = false, 
       if (file.startsWith(dir) && (await exists(file))) {
         const text = await readFile(file)
         res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' })
-        return res.end(rel === 'index.html' ? text.toString('utf8').replace(/\{\{site\.name\}\}/g, cfg.site.name) : text)
+        return res.end(rel === 'index.html' || rel === 'privacy.html'
+          ? text.toString('utf8').replace(/\{\{site\.name\}\}/g, cfg.site.name).replace(/\{\{contact\}\}/g, 'the site administrator')
+          : text)
       }
     }
     res.writeHead(404).end('Not found')
