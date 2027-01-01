@@ -125,15 +125,22 @@ export const ledgibleAdapter = async ({ instance, script, key, people, milestone
     await ctx.focus(who)
     const f = ctx.frame()
     const ready = f.locator('h2', { hasText: 'Record an event' })
-    if (await ready.count()) return
-    await ctx.cut('the console redraws', async () => {
-      try {
-        await ready.waitFor({ timeout: 10000 })
-      } catch {
-        await f.locator('body').evaluate(() => location.reload())
-        await ready.waitFor({ timeout: 30000 })
-      }
-    })
+    if (!(await ready.count())) {
+      await ctx.cut('the console redraws', async () => {
+        try {
+          await ready.waitFor({ timeout: 10000 })
+        } catch {
+          await f.locator('body').evaluate(() => location.reload())
+          await ready.waitFor({ timeout: 30000 })
+        }
+      })
+    }
+    // An offer to send for approval still showing (it came late): decline.
+    const dialog = f.locator('dialog.overlay[open]')
+    if (await dialog.count()) {
+      await ctx.click(dialog.getByRole('button', { name: /^(Continue working|Stay and keep working)$/ }), 'button')
+      await ctx.wait(400)
+    }
   }
 
   // Fill a form to the given answers, acting only where it differs (forms
@@ -183,7 +190,11 @@ export const ledgibleAdapter = async ({ instance, script, key, people, milestone
   const overlay = async (ctx, who, next, at) => {
     const f = ctx.frame()
     const dialog = f.locator('dialog.overlay[open]')
-    try { await dialog.waitFor({ timeout: 2500 }) } catch { return false }
+    // The console redraws its home screen first (reading the year: cut),
+    // then offers the overlay at once if it has one to offer.
+    const ready = f.locator('h2', { hasText: 'Record an event' })
+    if (!(await ready.count())) await ctx.cut('the console redraws', () => ready.waitFor({ timeout: 30000 }))
+    try { await dialog.waitFor({ timeout: 2000 }) } catch { return false }
     if (next?.do === 'prepare' && next.who === who) {
       ctx.cue(`${first(who)} sends the update for approval, from the offer after saving`)
       if (next.note) await ctx.typeText(dialog.locator('#overlay-note'), next.note, ctx.slipsFor(`${at.si}.${at.ai + 1}.note`))
