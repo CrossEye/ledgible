@@ -122,11 +122,14 @@ const publishing = (sha = null) => {
       show('Starting to build the site…')
       return setTimeout(check, 5000)
     }
+    // A demo's story has its own dates: the real time of a build would not
+    // fit it, so a demo leaves the time out.
+    const when = (fmt) => (auth?.demo ? '' : ` (${fmt})`)
     if (run.status !== 'completed') {
-      show(`Building the site (started ${new Date(run.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })})…`, { href: run.url, text: 'Details' })
+      show(`Building the site${when(`started ${new Date(run.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`)}…`, { href: run.url, text: 'Details' })
       return Date.now() - started < 15 * 60000 ? setTimeout(check, 8000) : null
     }
-    if (run.conclusion === 'success') show(`The published site is up to date (built ${new Date(run.at).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}).`, { href: '/site/index.html', text: 'See it' })
+    if (run.conclusion === 'success') show(`The published site is up to date${when(`built ${new Date(run.at).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)}.`, { href: '/site/index.html', text: 'See it' })
     else show(`The last build of the site did not finish (${run.conclusion}). The site still shows the version before it.`, { href: run.url, text: 'What went wrong' })
   }
   check()
