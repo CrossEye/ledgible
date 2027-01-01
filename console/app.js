@@ -298,7 +298,9 @@ const updatesCard = async () => {
     parts.push(el('p', { class: 'meta' }, 'Everything recorded has been published.'))
   }
 
-  const returned = u.history.find((h) => h.status === 'returned' && !u.open)
+  // The last update was sent back (history is newest first): its comment
+  // stands until the steps are sent again. An older one does not.
+  const returned = !u.open && u.history[0]?.status === 'returned' ? u.history[0] : null
   if (returned && u.pending.length) parts.push(el('div', { class: 'warnings' }, `Sent back by ${returned.returnedBy}: "${returned.comment}"`))
   if (u.history.some((h) => h.status === 'published')) {
     const done = u.history.filter((h) => h.status === 'published')
